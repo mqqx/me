@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Releases and deploys from this machine, through the shared script in the infra repo
+# (../infra/bin/release, which documents the steps and the settings below):
+#
+#   ops/release.sh X.Y.Z              release and deploy
+#   ops/release.sh X.Y.Z --dry-run    checks and image build only, nothing pushed
+#   ops/release.sh X.Y.Z --redeploy   deploy the existing release vX.Y.Z again (rollback)
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+RELEASE=../infra/bin/release
+[[ -x $RELEASE ]] || { echo "needs the infra repo checked out next to this one" >&2; exit 1; }
+
+# The browser tests (e2e): chiefly the CSP, the Access check and the forms in a real browser
+APP=me \
+CHECKS='lint check test e2e' \
+ENV_FILE=me.env \
+PLACEHOLDERS='^CF_ACCESS_AUD=0+$' \
+DATA_DIR=1 \
+	exec "$RELEASE" "$@"

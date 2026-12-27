@@ -1,0 +1,33 @@
+import { defineConfig, devices } from '@playwright/test';
+import { PORT } from './e2e/env.ts';
+
+/**
+ * Browser tests against the production build (`npm run e2e` builds it first), chiefly for the
+ * Content-Security-Policy and the Access check. They need no internet: serve.ts stands in for the
+ * other apps and for the air and price sources.
+ */
+export default defineConfig({
+	testDir: 'e2e',
+	// Vitest owns src/**/*.spec.ts; keep the two runners from picking up each other's files
+	testMatch: '**/*.e2e.ts',
+	// One database for the whole run, filled as the tests go
+	fullyParallel: false,
+	workers: 1,
+	reporter: [['list']],
+	use: {
+		// Playwright turns the sandbox off by default; keep it on so a Chromium bug stays in the browser
+		chromiumSandbox: true,
+		baseURL: `http://localhost:${PORT}`,
+		locale: 'en-US',
+		trace: 'retain-on-failure'
+	},
+	projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+	webServer: {
+		command: 'node e2e/serve.ts',
+		url: `http://localhost:${PORT}/healthz`,
+		// Never reuse: every start has a fresh database and a new signing key
+		reuseExistingServer: false,
+		stdout: 'pipe',
+		stderr: 'pipe'
+	}
+});

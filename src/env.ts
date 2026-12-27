@@ -1,0 +1,46 @@
+import { defineEnvVars } from '@sveltejs/kit/env';
+
+const optional = (value: string | undefined) => (value ? value : undefined);
+
+const app = (name: string) => ({
+	url: {
+		description: `Where ${name} answers inside the host, e.g. http://${name}:3000; unset turns it off`,
+		schema: optional
+	},
+	token: { description: `${name}'s ME_TOKEN, sent as a bearer token`, schema: optional }
+});
+const [wealth, office, rent] = ['wealth', 'office', 'rent'].map(app);
+
+export const variables = defineEnvVars({
+	DATA_DIR: {
+		description: 'Directory for the SQLite database',
+		schema: (value) => value || './data'
+	},
+	CF_ACCESS_TEAM_DOMAIN: {
+		description: 'Cloudflare Access team domain, e.g. example.cloudflareaccess.com',
+		schema: optional
+	},
+	CF_ACCESS_AUD: {
+		description: 'Application Audience (AUD) tag of the Cloudflare Access application',
+		schema: optional
+	},
+	OWNER: {
+		description:
+			'The one Access email that may open the page, and whose net worth it asks wealth for',
+		schema: optional
+	},
+	WEALTH_URL: wealth.url,
+	WEALTH_TOKEN: wealth.token,
+	OFFICE_URL: office.url,
+	OFFICE_TOKEN: office.token,
+	RENT_URL: rent.url,
+	RENT_TOKEN: rent.token,
+	AIR_API: {
+		description: 'Where Open-Meteo answers; the e2e run puts a stand-in here',
+		schema: (value) => value || 'https://air-quality-api.open-meteo.com'
+	},
+	PRICE_API: {
+		description: 'Where Yahoo Finance answers; the e2e run puts a stand-in here',
+		schema: (value) => value || 'https://query1.finance.yahoo.com'
+	}
+});

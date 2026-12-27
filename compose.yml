@@ -1,0 +1,39 @@
+# Joins the shared Traefik stack on the VPS (see ../infra/README.md, "How a service joins").
+services:
+  me:
+    # No version here: a release is its tag, and ../infra/bin/release writes the version into the copy it
+    # sends to the host. Still no :latest, so a pull can never move the deployment to a different build.
+    # Roll back with `ops/release.sh <older version> --redeploy`.
+    image: ghcr.io/mqqx/me:${VERSION:?set by ../infra/bin/release in the host's copy}
+    container_name: me
+    restart: unless-stopped
+    env_file: me.env
+    environment:
+      # Traefik terminates TLS; without these the app thinks it is served over plain
+      # http on its container address, and refuses its own form posts as cross-site
+      PROTOCOL_HEADER: x-forwarded-proto
+      HOST_HEADER: x-forwarded-host
+    # Node idles around 60–90 MB here; the heap is capped at 128 MB in the image
+    mem_limit: 192m
+    # Nothing to write but /data and nothing the app needs root's rights for, so a break-in
+    # can't change the app's files or raise its rights
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    volumes:
+      # SQLite lives on the host — single instance only, the app is the sole writer
+      - ./data:/data
+    # Also how it reaches wealth, office and rent, as http://<name>:3000 (docs/decisions.md D1)
+    networks:
+      - traefik
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.me.rule=Host(`me.hmmr.dev`)
+      - traefik.http.routers.me.entrypoints=websecure
+      # Plain TLS, no certresolver: the Cloudflare Origin CA cert matches by SNI
+      - traefik.http.routers.me.tls=true
+      - traefik.http.services.me.loadbalancer.server.port=3000
+
+networks:
+  traefik:
+    external: true

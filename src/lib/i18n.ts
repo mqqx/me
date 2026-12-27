@@ -1,0 +1,146 @@
+import type { LevelKey } from './levels.ts';
+
+export const LOCALES = ['en', 'de'] as const;
+export type Locale = (typeof LOCALES)[number];
+
+const isLocale = (value: unknown): value is Locale =>
+	(LOCALES as readonly unknown[]).includes(value);
+
+/** The language picked with the switch (a cookie), else German for a German browser, else English */
+export function pickLocale(saved: string | undefined, acceptLanguage: string | null): Locale {
+	if (isLocale(saved)) return saved;
+	const first = acceptLanguage?.split(',')[0]?.trim().toLowerCase() ?? '';
+	return first === 'de' || first.startsWith('de-') ? 'de' : 'en';
+}
+
+const en = {
+	title: 'Me',
+	/** The switch names the language it switches to, in that language */
+	otherLanguage: 'DE',
+	switchLanguage: 'Auf Deutsch umschalten',
+	hideAmounts: 'Hide amounts',
+	showAmounts: 'Show amounts',
+	nothingToDo: 'Nothing to do',
+	noData: 'No data yet',
+	staleHint: 'No answer since then, last known figures',
+	overdue: (number: string, days: number): string =>
+		`Invoice ${number} is ${days} ${days === 1 ? 'day' : 'days'} overdue`,
+	rentMissing: (month: string): string => `${month} rent has not arrived`,
+	rentShort: (month: string): string => `${month} rent is short`,
+	review: (n: number): string =>
+		n === 1 ? '1 rent entry to review' : `${n} rent entries to review`,
+	netWorth: 'Net worth',
+	netWorthChart: 'Net worth over the last year',
+	days30: '30 days',
+	year1: '1 year',
+	unpaid: 'Unpaid',
+	invoices: (n: number): string => (n === 1 ? '1 invoice' : `${n} invoices`),
+	unbilled: 'Unbilled',
+	perDay: (hours: string): string => `${hours} h a day`,
+	rentOf: (month: string): string => `${month} rent`,
+	arrived: (day: string): string => `arrived ${day}`,
+	expected: (day: string): string => `expected by ${day}`,
+	leftOver: (year: number): string => `Left over in ${year}`,
+	leftOverHint: 'after all costs',
+	air: 'Air quality',
+	airUnit: 'PM2.5 in µg/m³',
+	airDaily: 'daily average, last 12 months',
+	airChart: (place: string): string => `Daily PM2.5 in ${place}`,
+	airSource: 'Modelled by CAMS, via Open-Meteo',
+	levels: {
+		good: 'Good',
+		moderate: 'Moderate',
+		elevated: 'Elevated',
+		unhealthy: 'Unhealthy',
+		veryUnhealthy: 'Very unhealthy'
+	} satisfies Record<LevelKey, string>,
+	prices: 'Prices',
+	now: 'Now',
+	day1: '1 day'
+};
+
+const de: typeof en = {
+	title: 'Me',
+	otherLanguage: 'EN',
+	switchLanguage: 'Switch to English',
+	hideAmounts: 'Beträge verbergen',
+	showAmounts: 'Beträge zeigen',
+	nothingToDo: 'Nichts zu tun',
+	noData: 'Noch keine Daten',
+	staleHint: 'Seitdem keine Antwort, letzte bekannte Zahlen',
+	overdue: (number, days) =>
+		`Rechnung ${number} ist ${days} ${days === 1 ? 'Tag' : 'Tage'} überfällig`,
+	rentMissing: (month) => `Miete für ${month} fehlt`,
+	rentShort: (month) => `Miete für ${month} ist zu niedrig`,
+	review: (n) => (n === 1 ? '1 Mietbuchung zu prüfen' : `${n} Mietbuchungen zu prüfen`),
+	netWorth: 'Vermögen',
+	netWorthChart: 'Vermögen im letzten Jahr',
+	days30: '30 Tage',
+	year1: '1 Jahr',
+	unpaid: 'Unbezahlt',
+	invoices: (n) => (n === 1 ? '1 Rechnung' : `${n} Rechnungen`),
+	unbilled: 'Abzurechnen',
+	perDay: (hours) => `${hours} h am Tag`,
+	rentOf: (month) => `Miete ${month}`,
+	arrived: (day) => `da seit ${day}`,
+	expected: (day) => `erwartet bis ${day}`,
+	leftOver: (year) => `Übrig ${year}`,
+	leftOverHint: 'nach allen Kosten',
+	air: 'Luftqualität',
+	airUnit: 'PM2,5 in µg/m³',
+	airDaily: 'Tagesmittel, letzte 12 Monate',
+	airChart: (place) => `PM2,5 pro Tag in ${place}`,
+	airSource: 'Modellwerte von CAMS, über Open-Meteo',
+	levels: {
+		good: 'Gut',
+		moderate: 'Mäßig',
+		elevated: 'Erhöht',
+		unhealthy: 'Ungesund',
+		veryUnhealthy: 'Sehr ungesund'
+	},
+	prices: 'Kurse',
+	now: 'Jetzt',
+	day1: '1 Tag'
+};
+
+export const messages: Record<Locale, typeof en> = { en, de };
+
+const number = (digits: number, options: Intl.NumberFormatOptions = {}) =>
+	new Intl.NumberFormat('de-DE', {
+		minimumFractionDigits: digits,
+		maximumFractionDigits: digits,
+		...options
+	});
+const euro = number(0, { style: 'currency', currency: 'EUR' });
+const euroChange = number(0, { style: 'currency', currency: 'EUR', signDisplay: 'exceptZero' });
+const change = number(1, { style: 'percent', signDisplay: 'exceptZero' });
+
+/** Numbers the German way in both languages, like the other apps; dates in the page's language */
+export function formats(locale: Locale) {
+	const tag = locale === 'de' ? 'de-DE' : 'en-GB';
+	const date = (options: Intl.DateTimeFormatOptions) => {
+		const format = new Intl.DateTimeFormat(tag, { ...options, timeZone: 'UTC' });
+		return (day: string) =>
+			format.format(new Date(`${day.length === 7 ? `${day}-01` : day}T00:00:00Z`));
+	};
+	const relative = new Intl.RelativeTimeFormat(locale, { numeric: 'auto', style: 'short' });
+	return {
+		euro: (value: number) => euro.format(value),
+		euroChange: (value: number) => euroChange.format(value),
+		change: (value: number) => change.format(value),
+		number: (value: number, digits = 0) => number(digits).format(value),
+		/** At most one decimal: 45 or 45,5 */
+		hours: (value: number) => number(0, { maximumFractionDigits: 1 }).format(value),
+		date: date({ day: 'numeric', month: 'short', year: 'numeric' }),
+		dayMonth: date({ day: 'numeric', month: 'short' }),
+		month: date({ month: 'long' }),
+		monthShort: date({ month: 'short' }),
+		ago: (seconds: number) => {
+			if (seconds < 3600) return relative.format(-Math.max(1, Math.floor(seconds / 60)), 'minute');
+			if (seconds < 86_400) return relative.format(-Math.floor(seconds / 3600), 'hour');
+			return relative.format(-Math.floor(seconds / 86_400), 'day');
+		}
+	};
+}
+
+export type Formats = ReturnType<typeof formats>;
