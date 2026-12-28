@@ -46,8 +46,14 @@ const en = {
 	airUnit: 'PM2.5 in µg/m³',
 	airDaily: 'daily average, last 12 months',
 	airChart: (place: string): string => `Daily PM2.5 in ${place}`,
-	airSource: 'Modelled by CAMS, via Open-Meteo',
-	airYear: 'Average of the last 365 days',
+	airEstimated: 'Estimated by CAMS, not counted',
+	airMeasuredBy: 'Measured by PCD Thailand and Umweltbundesamt',
+	airYear: 'Average of the last 365 days. WHO guideline for a year: 5',
+	airOver: (limit: number): string =>
+		`Share of days above ${limit}${limit === 15 ? ', the WHO guideline for a single day' : ''}`,
+	airShares: 'share of days above it',
+	airMeasuredDays: (n: number): string => (n === 1 ? '1 day measured' : `${n} days measured`),
+	airNoStation: 'Estimated, no station nearby',
 	airFetching: 'Fetching the past year…',
 	allCities: 'Show all cities',
 	oneCity: 'Show one city',
@@ -105,8 +111,14 @@ const de: typeof en = {
 	airUnit: 'PM2,5 in µg/m³',
 	airDaily: 'Tagesmittel, letzte 12 Monate',
 	airChart: (place) => `PM2,5 pro Tag in ${place}`,
-	airSource: 'Modellwerte von CAMS, über Open-Meteo',
-	airYear: 'Mittel der letzten 365 Tage',
+	airEstimated: 'Geschätzt von CAMS, zählt nicht mit',
+	airMeasuredBy: 'Gemessen von PCD Thailand und Umweltbundesamt',
+	airYear: 'Mittel der letzten 365 Tage. WHO-Richtwert für ein Jahr: 5',
+	airOver: (limit) =>
+		`Anteil der Tage über ${limit}${limit === 15 ? ', dem WHO-Richtwert für einen Tag' : ''}`,
+	airShares: 'Anteil der Tage darüber',
+	airMeasuredDays: (n) => (n === 1 ? '1 Tag gemessen' : `${n} Tage gemessen`),
+	airNoStation: 'Geschätzt, keine Station in der Nähe',
 	airFetching: 'Das letzte Jahr wird geholt …',
 	allCities: 'Alle Städte zeigen',
 	oneCity: 'Eine Stadt zeigen',
@@ -143,6 +155,7 @@ const number = (digits: number, options: Intl.NumberFormatOptions = {}) =>
 	});
 const euro = number(0, { style: 'currency', currency: 'EUR' });
 const euroChange = number(0, { style: 'currency', currency: 'EUR', signDisplay: 'exceptZero' });
+const share = number(0, { style: 'percent' });
 const change = number(1, { style: 'percent', signDisplay: 'exceptZero' });
 
 /** Numbers the German way in both languages, like the other apps; dates in the page's language */
@@ -158,6 +171,7 @@ export function formats(locale: Locale) {
 		euro: (value: number) => euro.format(value),
 		euroChange: (value: number) => euroChange.format(value),
 		change: (value: number) => change.format(value),
+		share: (value: number) => share.format(value),
 		number: (value: number, digits = 0) => number(digits).format(value),
 		/** At most one decimal: 45 or 45,5 */
 		hours: (value: number) => number(0, { maximumFractionDigits: 1 }).format(value),

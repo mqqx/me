@@ -5,7 +5,7 @@
 	import Tip, { type TipContent } from './Tip.svelte';
 
 	type Props = {
-		days: { day: string; value: number }[];
+		days: { day: string; value: number; estimated: boolean }[];
 		today: string;
 		label: string;
 		f: Formats;
@@ -16,7 +16,7 @@
 	const CELL = 13;
 	const TOP = 16;
 	const BOTTOM = TOP + 7 * CELL;
-	const byDay = $derived(new Map(days.map((d) => [d.day, d.value])));
+	const byDay = $derived(new Map(days.map((d) => [d.day, d])));
 	const weeks = $derived(weeksUntil(today, 53));
 	/** A phone is too narrow for the year in one row, so it gets two halves */
 	const layouts = $derived([
@@ -49,12 +49,12 @@
 	function pick(event: PointerEvent) {
 		const day = (event.target as SVGElement).dataset?.day;
 		if (!day) return (tip = null);
-		const value = byDay.get(day);
+		const known = byDay.get(day);
 		tip = {
 			x: event.clientX,
 			y: event.clientY,
 			label: f.date(day),
-			value: value === undefined ? noData : `${f.number(value)} µg/m³`
+			value: known ? `${known.estimated ? '~' : ''}${f.number(known.value)} µg/m³` : noData
 		};
 	}
 </script>
@@ -73,13 +73,14 @@
 				{/each}
 				{#each part as week, column (week[0])}
 					{#each week as day, row (day)}
-						{@const value = byDay.get(day)}
+						{@const known = byDay.get(day)}
 						<rect
 							x={column * CELL}
 							y={TOP + row * CELL}
 							width={CELL}
 							height={CELL}
-							fill={value === undefined ? 'var(--none)' : colourOf(value)}
+							fill={known ? colourOf(known.value) : 'var(--none)'}
+							class:estimated={known?.estimated}
 							data-day={day}
 						/>
 					{/each}
@@ -103,6 +104,9 @@
 	text {
 		fill: var(--muted);
 		font-size: 11px;
+	}
+	.estimated {
+		opacity: 0.3;
 	}
 	rect:hover {
 		stroke: var(--text);

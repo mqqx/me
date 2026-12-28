@@ -2,7 +2,7 @@
 	import { invalidateAll } from '$app/navigation';
 	import { today } from '#lib/days.ts';
 	import { messages, type Formats, type Locale } from '#lib/i18n.ts';
-	import { colourOf, LEVELS, levelOf, SCALE, scalePosition } from '#lib/levels.ts';
+	import { colourOf, LEVELS, levelOf, LIMITS, SCALE, scalePosition } from '#lib/levels.ts';
 	import type { CityAir } from '#lib/server/dashboard.ts';
 	import AirCalendar from './AirCalendar.svelte';
 	import Spark from './Spark.svelte';
@@ -10,9 +10,14 @@
 	type Props = { cities: CityAir[]; all: boolean; locale: Locale; f: Formats };
 	let { cities, all, locale, f }: Props = $props();
 
+	/** Stations pause now and then; below this the average covers too little of the seasons */
+	const NEARLY_A_YEAR = 300;
 	const t = $derived(messages[locale]);
 	let picked = $state<number | null>(null);
 	const city = $derived(cities.find((c) => c.id === picked) ?? cities[0]);
+
+	/** An estimate is never shown without saying so */
+	const figure = (value: number, estimated: boolean) => `${estimated ? '~' : ''}${f.number(value)}`;
 
 	const waiting = $derived(cities.some((c) => !c.days.length));
 	$effect(() => {
@@ -30,11 +35,32 @@
 	{/if}
 {/snippet}
 
-{#snippet figures(c: CityAir)}
-	<span class="figures">
-		<strong>{c.now ? f.number(c.now.value) : '–'}</strong>
-		{#if c.year !== null}<small title={t.airYear}>Ø {f.number(c.year)}</small>{/if}
-	</span>
+{#snippet current(c: CityAir)}
+	<strong>{c.now ? figure(c.now.value, c.now.estimated) : '–'}</strong>
+{/snippet}
+
+{#snippet shares(c: CityAir)}
+	{#if c.year !== null}
+		<dl>
+			<div title={t.airYear}>
+				<dt>Ø</dt>
+				<dd>{figure(c.year, !c.measuredDays)}</dd>
+			</div>
+			{#if c.over}
+				{#each Object.entries(c.over) as [limit, share] (limit)}
+					<div title={t.airOver(Number(limit))}>
+						<dt>&gt; {limit}</dt>
+						<dd>{f.share(share)}</dd>
+					</div>
+				{/each}
+			{/if}
+		</dl>
+		{#if !c.measuredDays}
+			<small class="note">{t.airNoStation}</small>
+		{:else if c.measuredDays < NEARLY_A_YEAR}
+			<small class="note">{t.airMeasuredDays(c.measuredDays)}</small>
+		{/if}
+	{/if}
 {/snippet}
 
 {#snippet calendar(c: CityAir)}
@@ -59,9 +85,10 @@
 		{/each}
 	</div>
 	<p class="source">
-		<span>Ø {t.airYear}</span>
-		<a href="https://open-meteo.com/en/docs/air-quality-api">{t.airSource}</a>
+		<span>&gt; {LIMITS.join(', > ')}: {t.airShares}</span>
+		<a href="https://open-meteo.com/en/docs/air-quality-api"><i></i>{t.airEstimated}</a>
 	</p>
+	<p class="source">{t.airMeasuredBy}</p>
 {/snippet}
 
 {#if !city}
@@ -70,9 +97,12 @@
 	<ul>
 		{#each cities as c (c.id)}
 			<li>
-				<div class="who">
-					<span><b>{c.name[locale]}</b>{@render level(c.now?.value)}</span>
-					{@render figures(c)}
+				<div>
+					<div class="who">
+						<span><b>{c.name[locale]}</b>{@render level(c.now?.value)}</span>
+						{@render current(c)}
+					</div>
+					{@render shares(c)}
 				</div>
 				<div>{@render calendar(c)}</div>
 			</li>
@@ -86,13 +116,19 @@
 				<button class="place" aria-pressed={c === city} onclick={() => (picked = c.id)}>
 					<span><b>{c.name[locale]}</b>{@render level(c.now?.value)}</span>
 					<Spark values={c.lastDay} width={80} height={30} />
-					{@render figures(c)}
+					<span class="figures">
+						{@render current(c)}
+						{#if c.year !== null}
+							<small title={t.airYear}>Ø {figure(c.year, !c.measuredDays)}</small>
+						{/if}
+					</span>
 				</button>
 			{/each}
 		</div>
 		<div>
 			<p class="caption"><b>{city.name[locale]}</b> {t.airDaily}</p>
 			{@render calendar(city)}
+			<div class="one">{@render shares(city)}</div>
 			{@render scale()}
 		</div>
 	</div>
@@ -136,12 +172,13 @@
 	.place[aria-pressed='true'] {
 		background: var(--accent-soft);
 	}
-	.figures {
+	.figures,
+	strong {
 		font-variant-numeric: tabular-nums;
 		text-align: right;
 		white-space: nowrap;
 	}
-	.figures strong {
+	strong {
 		display: block;
 		font-size: 1.4rem;
 		font-weight: 600;
@@ -160,7 +197,7 @@
 	}
 	li {
 		display: grid;
-		grid-template-columns: 9.5rem minmax(0, 1fr);
+		grid-template-columns: 11.5rem minmax(0, 1fr);
 		align-items: center;
 		gap: 1.25rem;
 		padding: 0.8rem 0;
@@ -171,10 +208,36 @@
 	li + li {
 		border-top: 1px solid var(--line);
 	}
-	li .figures {
+	.who {
 		display: flex;
-		align-items: baseline;
-		gap: 0.6rem;
+		align-items: center;
+		justify-content: space-between;
+	}
+	dl {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		margin: 0.45rem 0 0;
+		font-variant-numeric: tabular-nums;
+	}
+	dt,
+	.note {
+		color: var(--muted);
+		font-size: 0.75rem;
+	}
+	dd {
+		margin: 0;
+		font-size: 0.95rem;
+	}
+	.note {
+		margin-top: 0.25rem;
+	}
+	.one dl {
+		grid-template-columns: repeat(3, 5.5rem);
+		margin-top: 0.9rem;
+	}
+	.one dd {
+		font-size: 1.15rem;
+		font-weight: 600;
 	}
 	.caption {
 		margin-bottom: 0.5rem;
@@ -226,6 +289,14 @@
 	.source a {
 		color: inherit;
 	}
+	.source i {
+		display: inline-block;
+		width: 20px;
+		height: 10px;
+		margin-right: 0.35rem;
+		border-radius: 3px;
+		background: rgb(147 195 83 / 0.3);
+	}
 	.source a:hover {
 		text-decoration: underline;
 	}
@@ -238,13 +309,8 @@
 			grid-template-columns: minmax(0, 1fr);
 			gap: 0.5rem;
 		}
-		.who {
-			display: flex;
-			align-items: center;
-			justify-content: space-between;
-		}
-		li .figures {
-			display: block;
+		dl {
+			grid-template-columns: repeat(3, 5rem);
 		}
 		.fetching {
 			aspect-ratio: 338 / 224;

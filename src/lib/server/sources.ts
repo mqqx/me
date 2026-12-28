@@ -1,7 +1,7 @@
 import type { Db } from './db.ts';
 
-/** Where the figures come from: the other apps, and the two public sources */
-export type SourceName = 'wealth' | 'office' | 'rent' | 'air' | 'prices';
+/** Where the figures come from: the other apps, and the public sources */
+export type SourceName = 'wealth' | 'office' | 'rent' | 'air' | 'stations' | 'prices';
 
 export type Status = { fetchedAt: number; failing: boolean };
 

@@ -1,7 +1,7 @@
-import { AIR_API, CITY_API } from '$app/env/private';
-import { fetchAir } from '#lib/server/air.ts';
+import { CITY_API } from '$app/env/private';
 import { db } from '#lib/server/app.ts';
 import { addCity, findCity, orderCities, removeCity, searchCities } from '#lib/server/cities.ts';
+import { refreshAir } from '#lib/server/refresh.ts';
 import { error, json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 
@@ -26,7 +26,7 @@ export const POST: RequestHandler = async ({ request }) => {
 		error(502);
 	}
 	// Not awaited: a year of hours takes a while, and the page shows that it is on its way
-	void fetchAir(db(), AIR_API, Math.floor(Date.now() / 1000));
+	refreshAir().catch((e) => console.error('air of a new city:', e));
 	return new Response(null, { status: 204 });
 };
 

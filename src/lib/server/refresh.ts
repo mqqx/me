@@ -1,11 +1,14 @@
 import {
 	AIR_API,
+	AIR_ARCHIVE,
+	GERMAN_AIR_API,
 	OFFICE_TOKEN,
 	OFFICE_URL,
 	OWNER,
 	PRICE_API,
 	RENT_TOKEN,
 	RENT_URL,
+	THAI_AIR_API,
 	WEALTH_TOKEN,
 	WEALTH_URL
 } from '$app/env/private';
@@ -14,6 +17,7 @@ import { db } from './app.ts';
 import { parseOffice, parseRent, parseWealth } from './apps.ts';
 import { fetchPrices } from './prices.ts';
 import { fetchApp } from './sources.ts';
+import { fetchStations } from './stations.ts';
 
 const MINUTE = 60_000;
 const now = () => Math.floor(Date.now() / 1000);
@@ -35,6 +39,13 @@ async function refreshApps() {
 	await Promise.all(tasks);
 }
 
+/** Stations first: a new city shows up with its estimates, and by then what was measured is there */
+export async function refreshAir() {
+	const stations = { thai: THAI_AIR_API, german: GERMAN_AIR_API, archive: AIR_ARCHIVE };
+	await fetchStations(db(), stations, now());
+	await fetchAir(db(), AIR_API, now());
+}
+
 function every(minutes: number, task: () => Promise<void>) {
 	const run = () => task().catch((e) => console.error('refresh failed:', e));
 	run();
@@ -45,5 +56,5 @@ function every(minutes: number, task: () => Promise<void>) {
 export function startRefreshing() {
 	every(5, refreshApps);
 	every(30, () => fetchPrices(db(), PRICE_API, now()));
-	every(60, () => fetchAir(db(), AIR_API, now()));
+	every(60, refreshAir);
 }

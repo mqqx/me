@@ -44,8 +44,8 @@ describe('airOf', () => {
 			{ hour: at('2026-12-25T17:00:00Z'), value: 40 }
 		]);
 		expect(airOf(db, CITY, at('2026-12-25T18:00:00Z')).days).toEqual([
-			{ day: '2026-12-25', value: 15 },
-			{ day: '2026-12-26', value: 40 }
+			{ day: '2026-12-25', value: 15, estimated: true },
+			{ day: '2026-12-26', value: 40, estimated: true }
 		]);
 	});
 
@@ -57,9 +57,9 @@ describe('airOf', () => {
 			{ hour: at('2026-12-25T12:00:00Z'), value: 99 }
 		]);
 		const air = airOf(db, CITY, at('2026-12-25T11:30:00Z'));
-		expect(air.now).toEqual({ hour: at('2026-12-25T11:00:00Z'), value: 30 });
+		expect(air.now).toEqual({ hour: at('2026-12-25T11:00:00Z'), value: 30, estimated: true });
 		expect(air.lastDay).toEqual([10, 30]);
-		expect(air.days).toEqual([{ day: '2026-12-25', value: 20 }]);
+		expect(air.days).toEqual([{ day: '2026-12-25', value: 20, estimated: true }]);
 	});
 
 	it('shouldReplaceAnHour_whenItIsFetchedAgain', () => {
@@ -88,6 +88,8 @@ describe('airOf', () => {
 			now: null,
 			lastDay: [],
 			year: null,
+			measuredDays: 0,
+			over: null,
 			days: []
 		});
 	});

@@ -63,6 +63,27 @@ const MIGRATIONS = [
 		SELECT city.id, hour, day, value FROM air
 		JOIN city ON lower(replace(city.name_en, ' ', '-')) = air.place;
 	DROP TABLE air;
+	`,
+	`
+	-- The official stations near a city (D6); a city without one is only estimated, in city_air
+	CREATE TABLE city_station (
+		city INTEGER NOT NULL REFERENCES city (id) ON DELETE CASCADE,
+		station TEXT NOT NULL,
+		latitude REAL NOT NULL,
+		longitude REAL NOT NULL,
+		PRIMARY KEY (city, station)
+	) WITHOUT ROWID;
+
+	-- What they measured: PM2.5 in µg/m³ per hour, like city_air
+	CREATE TABLE measured (
+		city INTEGER NOT NULL,
+		station TEXT NOT NULL,
+		hour INTEGER NOT NULL,
+		day TEXT NOT NULL,
+		value REAL NOT NULL,
+		PRIMARY KEY (city, station, hour),
+		FOREIGN KEY (city, station) REFERENCES city_station (city, station) ON DELETE CASCADE
+	) WITHOUT ROWID;
 	`
 ];
 

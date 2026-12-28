@@ -53,3 +53,6 @@ export function scalePosition(value: number): number {
 }
 
 export const SCALE = `linear-gradient(90deg, ${SHADES.map(([from]) => colourOf(from)).join(', ')})`;
+
+/** What the shares of days are counted above, in µg/m³. 15 is the WHO's guideline for a single day */
+export const LIMITS = [15, 25] as const;

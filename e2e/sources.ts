@@ -1,8 +1,9 @@
 /**
- * Stands in for everything the app asks: wealth, office and rent, Open-Meteo and Yahoo. All figures
+ * Stands in for everything the app asks: wealth, office and rent, Open-Meteo, the stations and Yahoo. All figures
  * are made up; dates follow the day of the run.
  */
 import { createServer } from 'node:http';
+import { gzipSync } from 'node:zlib';
 import { SOURCES_PORT, USER } from './env.ts';
 
 const DAY = 86_400;
@@ -72,6 +73,66 @@ function air(latitude: string, from: string, to: string) {
 	return { hourly: { time, pm2_5 } };
 }
 
+/**
+ * Official stations. Bangkok's older days are in the archive, Khon Kaen and Hua Hin only have what the
+ * Thai service remembers, Pattaya and Chiang Mai have none
+ */
+const THAI = [
+	{ stationID: 'bkp92t', lat: '13.76415', long: '100.499077', near: '13.7563' },
+	{ stationID: '46t', lat: '16.445329', long: '102.835251', near: '16.4467' },
+	{ stationID: '103t', lat: '12.577835', long: '99.953663', near: '12.5684' }
+].map((station) => ({ ...station, AQILast: { PM25: { value: '20' } } }));
+const REMEMBERED = 88 * DAY;
+
+const clock = (seconds: number, offset: number) =>
+	new Date((seconds + offset * 3600) * 1000).toISOString().slice(0, 19);
+
+function measured(near: string, from: number) {
+	const { time, pm2_5 } = air(near, day(from), day(now)).hourly;
+	return time.map((hour, i) => ({ hour, value: pm2_5[i] })).filter(({ hour }) => hour <= now);
+}
+
+function thaiHistory(id: string, from: string) {
+	const { near } = THAI.find(({ stationID }) => stationID === id)!;
+	const start = Math.max(Date.parse(from) / 1000, now - REMEMBERED);
+	return measured(near, start).map(({ hour, value }) => ({
+		DATETIMEDATA: clock(hour, 7).replace('T', ' '),
+		PM25: value
+	}));
+}
+
+function archiveFiles(prefix: string) {
+	if (!prefix.includes('locationid=225647/')) return '';
+	return Array.from({ length: 380 }, (_, i) => day(now - i * DAY).replaceAll('-', ''))
+		.map((date) => `${prefix}month=${date.slice(4, 6)}/location-225647-${date}.csv.gz`)
+		.filter((key) => key.includes(`year=${key.slice(-15, -11)}/`))
+		.map((key) => `<Key>${key}</Key>`)
+		.join('');
+}
+
+function archiveFile(path: string) {
+	const [, y, m, d] = /(\d{4})(\d\d)(\d\d)\.csv\.gz$/.exec(path)!;
+	const { time, pm2_5 } = air('13.7563', `${y}-${m}-${d}`, `${y}-${m}-${d}`).hourly;
+	return gzipSync(
+		time
+			.slice(0, 12)
+			.map(
+				(hour, i) =>
+					`225647,1,"Office","${clock(hour, 7)}+07:00","13","100","pm25","µg/m³","${pm2_5[i]}"`
+			)
+			.join('\n')
+	);
+}
+
+const german = () => ({
+	492: Object.fromEntries(
+		measured('49.4521', now - 380 * DAY).map(({ hour, value }) => [
+			clock(hour, 1).replace('T', ' '),
+			[9, 2, value]
+		])
+	)
+});
+
 const CHARTS: Record<string, [number, number]> = {
 	'BTC-USD': [81_200, 90_450],
 	'EURUSD=X': [1.1, 1.12],
@@ -116,6 +177,17 @@ createServer((request, response) => {
 		const places = latitude.split(',').map((one) => air(one, start_date, end_date));
 		return send(places.length === 1 ? places[0] : places);
 	}
+	const query = url.searchParams;
+	if (url.pathname === '/services/getNewAQI_JSON.php') return send({ stations: THAI });
+	if (url.pathname === '/forweb/getHistoryData.php') {
+		const data = thaiHistory(query.get('stationID')!, query.get('sdate')!);
+		return send({ stations: [{ data }] });
+	}
+	if (url.pathname.endsWith('/stations/json'))
+		return send({ data: { 492: ['492', '', '', '', '', '', null, '11.0248', '49.4622'] } });
+	if (url.pathname.endsWith('/measures/json')) return send({ data: german() });
+	if (query.has('prefix')) return response.end(archiveFiles(query.get('prefix')!));
+	if (url.pathname.endsWith('.csv.gz')) return response.end(archiveFile(url.pathname));
 	if (url.pathname === '/v1/search') {
 		const name = url.searchParams.get('name')!.toLowerCase();
 		if (name === 'out of order') return send({}, 503);

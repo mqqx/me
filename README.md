@@ -10,13 +10,14 @@ setup as [wealth](https://github.com/mqqx/wealth). Why something is built the wa
 
 ## Where the figures come from
 
-| What            | Source                                                       | Asked every |
-| --------------- | ------------------------------------------------------------ | ----------- |
-| Net worth       | wealth, `/api/dashboard`                                     | 5 minutes   |
-| Invoices, hours | office, `/api/dashboard`                                     | 5 minutes   |
-| Rent            | rent, `/api/dashboard`; the whole flat, not one owner's half | 5 minutes   |
-| PM2.5           | Open-Meteo (modelled, [D2](docs/decisions.md#d2))            | hour        |
-| Prices          | Yahoo Finance                                                | 30 minutes  |
+| What             | Source                                                             | Asked every |
+| ---------------- | ------------------------------------------------------------------ | ----------- |
+| Net worth        | wealth, `/api/dashboard`                                           | 5 minutes   |
+| Invoices, hours  | office, `/api/dashboard`                                           | 5 minutes   |
+| Rent             | rent, `/api/dashboard`; the whole flat, not one owner's half       | 5 minutes   |
+| PM2.5, measured  | Air4Thai and Umweltbundesamt ([D6](docs/decisions.md#d6))          | hour        |
+| PM2.5, estimated | Open-Meteo, where no station measured ([D2](docs/decisions.md#d2)) | hour        |
+| Prices           | Yahoo Finance                                                      | 30 minutes  |
 
 Cities are picked in the page ([D4](docs/decisions.md#d4)), prices in `src/lib/tickers.ts`; a new one fetches
 its past by itself.

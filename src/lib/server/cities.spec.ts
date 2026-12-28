@@ -73,7 +73,7 @@ describe('cities', () => {
 			INSERT INTO air VALUES ('nuremberg', 3600, '1970-01-01', 7);
 			PRAGMA user_version = 1;`);
 		old.close();
-		expect(airOf(openDb(path), NUREMBERG, 3600).now).toEqual({ hour: 3600, value: 7 });
+		expect(airOf(openDb(path), NUREMBERG, 3600).now).toMatchObject({ hour: 3600, value: 7 });
 	});
 });
 

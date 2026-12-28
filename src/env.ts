@@ -39,6 +39,18 @@ export const variables = defineEnvVars({
 		description: 'Where Open-Meteo answers; the e2e run puts a stand-in here',
 		schema: (value) => value || 'https://air-quality-api.open-meteo.com'
 	},
+	THAI_AIR_API: {
+		description: "Where Thailand's stations answer (Air4Thai); the e2e run puts a stand-in here",
+		schema: (value) => value || 'https://air4thai.com'
+	},
+	GERMAN_AIR_API: {
+		description: "Where Germany's stations answer (UBA); the e2e run puts a stand-in here",
+		schema: (value) => value || 'https://luftdaten.umweltbundesamt.de'
+	},
+	AIR_ARCHIVE: {
+		description: "Where OpenAQ's public archive lies; the e2e run puts a stand-in here",
+		schema: (value) => value || 'https://openaq-data-archive.s3.amazonaws.com'
+	},
 	CITY_API: {
 		description: 'Where Open-Meteo finds cities by name; the e2e run puts a stand-in here',
 		schema: (value) => value || 'https://geocoding-api.open-meteo.com'
