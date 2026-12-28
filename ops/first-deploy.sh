@@ -12,7 +12,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 VPS=../infra/bin/vps
-VERSION=${VERSION:-0.1.0}
+VERSION=${VERSION:-0.1.1}
 
 echo "== GitHub repo"
 if git remote get-url origin >/dev/null 2>&1; then
@@ -32,7 +32,8 @@ else
 		echo "no usable CF_ACCESS_* in ../wealth/wealth.env" >&2
 		exit 1
 	}
-	umask 077
+	# Only for this file: the release would copy the mode into the image, where node can't read it
+	install -m 600 /dev/null me.env
 	cat > me.env <<-ENV
 		CF_ACCESS_TEAM_DOMAIN=$team
 		CF_ACCESS_AUD=$aud
