@@ -47,6 +47,10 @@ export const variables = defineEnvVars({
 		description: "Where Germany's stations answer (UBA); the e2e run puts a stand-in here",
 		schema: (value) => value || 'https://luftdaten.umweltbundesamt.de'
 	},
+	SATELLITE_API: {
+		description: 'Where GISTDA answers for Thailand; the e2e run puts a stand-in here',
+		schema: (value) => value || 'https://pm25.gistda.or.th'
+	},
 	AIR_ARCHIVE: {
 		description: "Where OpenAQ's public archive lies; the e2e run puts a stand-in here",
 		schema: (value) => value || 'https://openaq-data-archive.s3.amazonaws.com'

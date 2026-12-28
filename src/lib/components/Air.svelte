@@ -19,6 +19,9 @@
 	/** An estimate is never shown without saying so */
 	const figure = (value: number, estimated: boolean) => `${estimated ? '~' : ''}${f.number(value)}`;
 
+	const someEstimated = $derived(
+		cities.some((c) => c.days.some(({ source }) => source === 'model'))
+	);
 	const waiting = $derived(cities.some((c) => !c.days.length));
 	$effect(() => {
 		if (!waiting) return;
@@ -36,7 +39,7 @@
 {/snippet}
 
 {#snippet current(c: CityAir)}
-	<strong>{c.now ? figure(c.now.value, c.now.estimated) : '–'}</strong>
+	<strong>{c.now ? figure(c.now.value, c.now.source !== 'station') : '–'}</strong>
 {/snippet}
 
 {#snippet shares(c: CityAir)}
@@ -56,9 +59,13 @@
 			{/if}
 		</dl>
 		{#if !c.measuredDays}
-			<small class="note">{t.airNoStation}</small>
+			<small class="note">{c.satelliteDays ? t.airSatelliteOnly : t.airNoStation}</small>
 		{:else if c.measuredDays < NEARLY_A_YEAR}
-			<small class="note">{t.airMeasuredDays(c.measuredDays)}</small>
+			<small class="note">
+				{t.airMeasuredDays(c.measuredDays)}{#if c.satelliteDays}, {t.airSatelliteDays(
+						c.satelliteDays
+					)}{/if}
+			</small>
 		{/if}
 	{/if}
 {/snippet}
@@ -70,6 +77,7 @@
 			today={c.days.at(-1)?.day ?? today()}
 			label={t.airChart(c.name[locale])}
 			noData={t.noData}
+			satellite={t.airSatellite}
 			{f}
 		/>
 	{:else}
@@ -86,7 +94,9 @@
 	</div>
 	<p class="source">
 		<span>&gt; {LIMITS.join(', > ')}: {t.airShares}</span>
-		<a href="https://open-meteo.com/en/docs/air-quality-api"><i></i>{t.airEstimated}</a>
+		{#if someEstimated}
+			<a href="https://open-meteo.com/en/docs/air-quality-api"><i></i>{t.airEstimated}</a>
+		{/if}
 	</p>
 	<p class="source">{t.airMeasuredBy}</p>
 {/snippet}

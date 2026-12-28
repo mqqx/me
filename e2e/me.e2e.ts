@@ -49,7 +49,7 @@ test('shows the year of the place picked', async ({ page }) => {
 	await page.getByRole('button', { name: /Hua Hin/ }).click();
 	await expect(page.getByRole('img', { name: 'Daily PM2.5 in Hua Hin' })).toBeVisible();
 	await page.locator('rect:visible').nth(200).hover();
-	await expect(page.getByText(/ · ~\d+ µg\/m³/)).toBeVisible();
+	await expect(page.getByText(/ · ~\d+ µg\/m³ · satellite/)).toBeVisible();
 	await page.locator('rect:visible').nth(350).hover();
 	await expect(page.getByText(/ · \d+ µg\/m³/)).toBeVisible();
 });
@@ -66,16 +66,17 @@ test('shows how a city usually is and how often a day is bad, from its stations'
 	await expect(page.getByText(/days? measured/)).toHaveCount(0);
 
 	await page.getByRole('button', { name: /Hua Hin/ }).click();
-	await expect(page.getByText(/^8\d days measured$/)).toBeVisible();
+	await expect(page.getByText(/^8\d days measured, 2\d\d by satellite$/)).toBeVisible();
 });
 
-test('marks a city without a station nearby as estimated', async ({ page }) => {
+test('fills the year of a city without a station from satellites', async ({ page }) => {
 	await page.goto('/');
 	const pattaya = page.getByRole('button', { name: /Pattaya/ });
 	await expect(pattaya).toContainText('~17');
 	await pattaya.click();
-	await expect(page.getByText('Estimated, no station nearby')).toBeVisible();
-	await expect(page.getByTitle(/^Share of days above/)).toHaveCount(0);
+	await expect(page.getByText('By satellite, no station nearby')).toBeVisible();
+	await expect(page.getByTitle(/^Share of days above/)).toHaveCount(2);
+	await expect(page.getByText(/^Estimated by CAMS/)).toHaveCount(0);
 });
 
 test('shows the year of all cities at once and remembers it', async ({ page }) => {

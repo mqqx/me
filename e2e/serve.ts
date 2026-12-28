@@ -100,6 +100,7 @@ const app = spawn('node', ['build'], {
 		AIR_API: sources,
 		THAI_AIR_API: sources,
 		GERMAN_AIR_API: sources,
+		SATELLITE_API: sources,
 		AIR_ARCHIVE: sources,
 		CITY_API: sources,
 		PRICE_API: sources

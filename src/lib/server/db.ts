@@ -84,6 +84,27 @@ const MIGRATIONS = [
 		PRIMARY KEY (city, station, hour),
 		FOREIGN KEY (city, station) REFERENCES city_station (city, station) ON DELETE CASCADE
 	) WITHOUT ROWID;
+	`,
+	`
+	-- The subdistrict GISTDA knows a Thai city by
+	CREATE TABLE satellite_area (
+		city INTEGER PRIMARY KEY REFERENCES city (id) ON DELETE CASCADE,
+		area TEXT NOT NULL
+	);
+
+	-- PM2.5 in µg/m³ as GISTDA gives it, not yet scaled to the stations
+	CREATE TABLE satellite_day (
+		city INTEGER NOT NULL REFERENCES city (id) ON DELETE CASCADE,
+		day TEXT NOT NULL,
+		value REAL NOT NULL,
+		PRIMARY KEY (city, day)
+	) WITHOUT ROWID;
+	CREATE TABLE satellite_hour (
+		city INTEGER NOT NULL REFERENCES city (id) ON DELETE CASCADE,
+		hour INTEGER NOT NULL,
+		value REAL NOT NULL,
+		PRIMARY KEY (city, hour)
+	) WITHOUT ROWID;
 	`
 ];
 

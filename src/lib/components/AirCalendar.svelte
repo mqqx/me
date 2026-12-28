@@ -2,16 +2,18 @@
 	import { weeksUntil } from '#lib/calendar.ts';
 	import type { Formats } from '#lib/i18n.ts';
 	import { colourOf } from '#lib/levels.ts';
+	import type { AirSource } from '#lib/server/air.ts';
 	import Tip, { type TipContent } from './Tip.svelte';
 
 	type Props = {
-		days: { day: string; value: number; estimated: boolean }[];
+		days: { day: string; value: number; source: AirSource }[];
 		today: string;
 		label: string;
 		f: Formats;
 		noData: string;
+		satellite: string;
 	};
-	let { days, today, label, f, noData }: Props = $props();
+	let { days, today, label, f, noData, satellite }: Props = $props();
 
 	const CELL = 13;
 	const TOP = 16;
@@ -50,11 +52,12 @@
 		const day = (event.target as SVGElement).dataset?.day;
 		if (!day) return (tip = null);
 		const known = byDay.get(day);
+		const value = known && `${known.source === 'station' ? '' : '~'}${f.number(known.value)} µg/m³`;
 		tip = {
 			x: event.clientX,
 			y: event.clientY,
 			label: f.date(day),
-			value: known ? `${known.estimated ? '~' : ''}${f.number(known.value)} µg/m³` : noData
+			value: !value ? noData : known?.source === 'satellite' ? `${value} · ${satellite}` : value
 		};
 	}
 </script>
@@ -80,7 +83,7 @@
 							width={CELL}
 							height={CELL}
 							fill={known ? colourOf(known.value) : 'var(--none)'}
-							class:estimated={known?.estimated}
+							class:estimated={known?.source === 'model'}
 							data-day={day}
 						/>
 					{/each}

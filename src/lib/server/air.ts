@@ -47,16 +47,20 @@ export function storeAir(db: Db, city: number, timeZone: string, readings: Readi
 	});
 }
 
-type AirDay = { day: Day; value: number; estimated: boolean };
+/** Measured by stations, seen by satellites and scaled to the stations (D7), or a model's estimate (D2) */
+export type AirSource = 'station' | 'satellite' | 'model';
+type DayValue = { day: Day; value: number };
+type AirDay = DayValue & { source: AirSource };
 export type Air = {
-	now: (Reading & { estimated: boolean }) | null;
+	now: (Reading & { source: AirSource }) | null;
 	/** The last 24 hours, oldest first */
 	lastDay: number[];
-	/** The average of the last 365 days: of the measured ones, or the estimates without a station */
+	/** The average of the last 365 days: of those from stations and satellites, or else the model's */
 	year: number | null;
-	/** How many measured days the average and the shares are made of */
+	/** How many days the average and the shares are made of */
 	measuredDays: number;
-	/** The share of measured days above each limit, null without a station */
+	satelliteDays: number;
+	/** The share of those days above each limit, null where only the model knows the city */
 	over: Record<(typeof LIMITS)[number], number> | null;
 	/** Daily averages, oldest first; today's covers the hours so far */
 	days: AirDay[];
@@ -65,8 +69,14 @@ export type Air = {
 const DAY = 86_400;
 /** Some archived days only hold the hours of daylight; their average comes out the same (D6) */
 const HOURS_FOR_A_DAY = 9;
+/** What a satellite day is multiplied by where no station tells: they read too high by about a sixth (D7) */
+const USUAL_SCALE = 0.84;
+const DAYS_FOR_A_SCALE = 30;
 /** Stations report an hour or two late */
 const NOW_AT_MOST_OLD = 6 * 3600;
+
+/** 53 weeks, the most the calendar shows */
+const CALENDAR_DAYS = 371;
 
 const average = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
 
@@ -81,7 +91,7 @@ function estimatesOf(db: Db, city: number, now: number) {
 			`SELECT day, avg(value) AS value FROM city_air
 			 WHERE city = ? AND hour <= ? AND hour > ? GROUP BY day ORDER BY day`
 		)
-		.all(city, now, now - 380 * DAY) as { day: Day; value: number }[];
+		.all(city, now, now - 380 * DAY) as DayValue[];
 	const { year } = db
 		.prepare('SELECT avg(value) AS year FROM city_air WHERE city = ? AND hour <= ? AND hour > ?')
 		.get(city, now, now - 365 * DAY) as { year: number | null };
@@ -104,43 +114,87 @@ function measuredOf(db: Db, city: number, now: number, today: Day) {
 				GROUP BY station, day HAVING count(*) >= ? OR day = ?
 			) GROUP BY day ORDER BY day`
 		)
-		.all(city, now, now - 380 * DAY, HOURS_FOR_A_DAY, today) as { day: Day; value: number }[];
+		.all(city, now, now - 380 * DAY, HOURS_FOR_A_DAY, today) as DayValue[];
 	return { lastDay, days };
+}
+
+function satelliteOf(db: Db, city: number, now: number, today: Day, measured: DayValue[]) {
+	const seen = db
+		.prepare('SELECT day, value FROM satellite_day WHERE city = ? AND day <= ? AND day > ?')
+		.all(city, today, addDays(today, -380)) as DayValue[];
+	const byDay = new Map(seen.map(({ day, value }) => [day, value]));
+	const shared = measured.filter(({ day }) => day < today && byDay.has(day));
+	const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
+	const scale =
+		shared.length < DAYS_FOR_A_SCALE
+			? USUAL_SCALE
+			: sum(shared.map(({ value }) => value)) / sum(shared.map(({ day }) => byDay.get(day)!));
+	const scaled = <T extends { value: number }>(list: T[]) =>
+		list.map((one) => ({ ...one, value: one.value * scale }));
+	const lastDay = db
+		.prepare(
+			'SELECT hour, value FROM satellite_hour WHERE city = ? AND hour <= ? AND hour > ? ORDER BY hour'
+		)
+		.all(city, now, now - DAY) as Reading[];
+	return { lastDay: scaled(lastDay), days: scaled(seen) };
 }
 
 export function airOf(db: Db, city: number, now: number): Air {
 	const zone = db.prepare('SELECT time_zone AS zone FROM city WHERE id = ?').get(city);
-	if (!zone) return { now: null, lastDay: [], year: null, measuredDays: 0, over: null, days: [] };
+	if (!zone)
+		return {
+			now: null,
+			lastDay: [],
+			year: null,
+			measuredDays: 0,
+			satelliteDays: 0,
+			over: null,
+			days: []
+		};
 	const today = dayIn(String(zone.zone))(now);
-	const estimates = estimatesOf(db, city, now);
-	const measured = measuredOf(db, city, now, today);
+	const model = estimatesOf(db, city, now);
+	const station = measuredOf(db, city, now, today);
+	const satellite = satelliteOf(db, city, now, today, station.days);
 
-	const latest = measured.lastDay.at(-1);
-	const isMeasured = latest !== undefined && latest.hour > now - NOW_AT_MOST_OLD;
-	const { lastDay } = isMeasured ? measured : estimates;
+	const fresh = ({ lastDay }: { lastDay: Reading[] }) =>
+		(lastDay.at(-1)?.hour ?? -Infinity) > now - NOW_AT_MOST_OLD;
+	const [source, { lastDay }]: [AirSource, { lastDay: Reading[] }] = fresh(station)
+		? ['station', station]
+		: fresh(satellite)
+			? ['satellite', satellite]
+			: ['model', model];
 	const current = lastDay.at(-1);
 
-	const byDay = new Map(measured.days.map(({ day, value }) => [day, value]));
-	const whole = measured.days
-		.filter(({ day }) => day < today && day >= addDays(today, -365))
-		.map(({ value }) => value);
-	const share = (limit: number) => whole.filter((value) => value > limit).length / whole.length;
+	const days = mergeDays(
+		{ model: model.days, satellite: satellite.days, station: station.days },
+		today
+	);
+	const counted = days.filter(
+		({ day, source }) => source !== 'model' && day < today && day >= addDays(today, -365)
+	);
+	const measuredDays = counted.filter(({ source }) => source === 'station').length;
+	const share = (limit: number) =>
+		counted.filter(({ value }) => value > limit).length / counted.length;
 	return {
-		now: current ? { ...current, estimated: !isMeasured } : null,
+		now: current ? { ...current, source } : null,
 		lastDay: lastDay.map(({ value }) => value),
-		year: whole.length ? average(whole) : estimates.year,
-		measuredDays: whole.length,
-		over: whole.length ? { 15: share(15), 25: share(25) } : null,
-		days: mergeDays(estimates.days, byDay)
+		year: counted.length ? average(counted.map(({ value }) => value)) : model.year,
+		measuredDays,
+		satelliteDays: counted.length - measuredDays,
+		over: counted.length ? { 15: share(15), 25: share(25) } : null,
+		days
 	};
 }
 
-/** A new city's estimates come last, so until they are there its past is still on the way */
-function mergeDays(estimates: { day: Day; value: number }[], measured: Map<Day, number>): AirDay[] {
-	if (!estimates.length) return [];
-	const days = new Map(estimates.map(({ day, value }) => [day, { day, value, estimated: true }]));
-	for (const [day, value] of measured) days.set(day, { day, value, estimated: false });
-	return [...days.values()].sort((a, b) => (a.day < b.day ? -1 : 1));
+/** The best source of each day. The model is asked last, so without it a new city's past is still on the way */
+function mergeDays(of: Record<AirSource, DayValue[]>, today: Day): AirDay[] {
+	if (!of.model.length) return [];
+	const days = new Map<Day, AirDay>();
+	for (const source of ['model', 'satellite', 'station'] as const)
+		for (const { day, value } of of[source]) days.set(day, { day, value, source });
+	return [...days.values()]
+		.filter(({ day }) => day > addDays(today, -CALENDAR_DAYS))
+		.sort((a, b) => (a.day < b.day ? -1 : 1));
 }
 
 async function fetchDays(

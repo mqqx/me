@@ -124,6 +124,34 @@ function archiveFile(path: string) {
 	);
 }
 
+/** GISTDA by subdistrict. It reads too high, and here it doesn't know Chiang Mai */
+const AREAS: Record<string, string> = {
+	'13.7563': '100107',
+	'16.4467': '400101',
+	'12.5684': '770701',
+	'12.9236': '200408'
+};
+const latitudeOf = (area: string) => Object.keys(AREAS).find((one) => AREAS[one] === area)!;
+
+function satelliteDays(area: string, until: string) {
+	const end = Date.parse(until) / 1000;
+	return Array.from({ length: 31 }, (_, i) => day(end - (30 - i) * DAY))
+		.map((date) => {
+			const { pm2_5 } = air(latitudeOf(area), date, date).hourly;
+			const mean = pm2_5.reduce((sum, value) => sum + value, 0) / pm2_5.length;
+			return `จังหวัด,อำเภอ,ตำบล,${mean / 0.84},${date}`;
+		})
+		.join('\n');
+}
+
+function satelliteHours(area: string) {
+	const [, , latest] = CLIMATE[latitudeOf(area)];
+	return Array.from({ length: 24 }, (_, i) => [
+		i === 23 ? latest / 0.84 : (latest * (0.7 + random() * 0.6)) / 0.84,
+		`${clock(now - (23 - i) * 3600, 7)}.000Z`
+	]);
+}
+
 const german = () => ({
 	492: Object.fromEntries(
 		measured('49.4521', now - 380 * DAY).map(({ hour, value }) => [
@@ -186,6 +214,12 @@ createServer((request, response) => {
 	if (url.pathname.endsWith('/stations/json'))
 		return send({ data: { 492: ['492', '', '', '', '', '', null, '11.0248', '49.4622'] } });
 	if (url.pathname.endsWith('/measures/json')) return send({ data: german() });
+	if (url.pathname === '/rest/getPm25byLocation')
+		return send({ data: { loc: { tb_idn: AREAS[query.get('lat')!] } } });
+	if (url.pathname === '/rest/getPM25byTambon24hrs')
+		return send({ graphHistory24hrs: satelliteHours(query.get('tb_idn')!) });
+	if (url.pathname === '/rest/getPM25by1mTambonAsCSV')
+		return response.end(satelliteDays(query.get('id')!, query.get('dt1')!));
 	if (query.has('prefix')) return response.end(archiveFiles(query.get('prefix')!));
 	if (url.pathname.endsWith('.csv.gz')) return response.end(archiveFile(url.pathname));
 	if (url.pathname === '/v1/search') {

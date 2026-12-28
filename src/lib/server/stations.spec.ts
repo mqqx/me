@@ -129,11 +129,11 @@ describe('fetchStations', () => {
 		await fetchStations(db, apis, now, fetcher);
 		const air = airOf(db, BANGKOK, now);
 		expect(air.days).toEqual([
-			{ day: '2026-12-23', value: 5, estimated: true },
-			{ day: '2026-12-24', value: 30, estimated: false },
-			{ day: '2026-12-25', value: 40, estimated: false }
+			{ day: '2026-12-23', value: 5, source: 'model' },
+			{ day: '2026-12-24', value: 30, source: 'station' },
+			{ day: '2026-12-25', value: 40, source: 'station' }
 		]);
-		expect(air.now).toEqual({ hour: at('2026-12-25T11:00:00Z'), value: 40, estimated: false });
+		expect(air.now).toEqual({ hour: at('2026-12-25T11:00:00Z'), value: 40, source: 'station' });
 		expect(air.measuredDays).toBe(1);
 	});
 
@@ -157,7 +157,7 @@ describe('fetchStations', () => {
 		estimate(db, PATTAYA);
 		await fetchStations(db, apis, now, world({}).fetcher);
 		expect(airOf(db, PATTAYA, now)).toMatchObject({
-			now: { value: 5, estimated: true },
+			now: { value: 5, source: 'model' },
 			year: 5,
 			measuredDays: 0,
 			over: null
@@ -185,10 +185,10 @@ describe('fetchStations', () => {
 			}
 		});
 		await fetchStations(db, apis, now, fetcher);
-		const days = airOf(db, BANGKOK, now).days.filter((day) => !day.estimated);
+		const days = airOf(db, BANGKOK, now).days.filter((day) => day.source === 'station');
 		expect(days).toEqual([
-			{ day: '2026-03-01', value: 50.5, estimated: false },
-			{ day: '2026-12-24', value: 30, estimated: false }
+			{ day: '2026-03-01', value: 50.5, source: 'station' },
+			{ day: '2026-12-24', value: 30, source: 'station' }
 		]);
 
 		const before = asked.length;
@@ -206,7 +206,7 @@ describe('fetchStations', () => {
 		expect(airOf(db, NUREMBERG, now).now).toEqual({
 			hour: at('2026-12-25T11:00:00Z'),
 			value: 7,
-			estimated: false
+			source: 'station'
 		});
 		expect(asked.some((url) => url.searchParams.get('station') === '540')).toBe(false);
 	});
@@ -248,7 +248,7 @@ describe('the shares of days', () => {
 		await fetchStations(db, apis, now, fetcher);
 		const air = airOf(db, KHON_KAEN, now);
 		expect(air).toMatchObject({ year: 15, measuredDays: 4, over: { 15: 0.5, 25: 0.25 } });
-		expect(air.days.find((d) => d.day === '2026-12-23')).toMatchObject({ estimated: true });
+		expect(air.days.find((d) => d.day === '2026-12-23')).toMatchObject({ source: 'model' });
 	});
 
 	it('shouldFallBackToTheEstimateForNow_whenTheStationsWentQuiet', async () => {
@@ -258,6 +258,6 @@ describe('the shares of days', () => {
 			bkp92t: [...hours('2026-12-24', 0, 23, 30), ...hours('2026-12-25', 0, 18, null)]
 		};
 		await fetchStations(db, apis, now, world({ thai }).fetcher);
-		expect(airOf(db, BANGKOK, now).now).toMatchObject({ value: 5, estimated: true });
+		expect(airOf(db, BANGKOK, now).now).toMatchObject({ value: 5, source: 'model' });
 	});
 });

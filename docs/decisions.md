@@ -17,7 +17,7 @@ their pages, which Access and their CSP forbid.
 
 ### <a id="d2"></a>D2 — Air quality comes from Open-Meteo's model for now
 
-Since [D6](#d6) only where no official station measured.
+Since [D6](#d6) and [D7](#d7) only where neither a station nor GISTDA's satellites cover a place.
 
 It needs no key, covers all places and has the past year at once. But it is a model (CAMS), on a grid
 of about 45 km outside Europe, so a local peak can be missed; the page says so. Measured values were
@@ -51,7 +51,7 @@ value: it says whether a number is good or bad for that city.
 Compared over the same 88 days (October to December 2026), the model was far off on the coast: Hua Hin
 8.6 instead of 17.9 µg/m³, Phuket 6.7 instead of 10.5, while Nuremberg came out at 12.5 instead of 9.2.
 Cities couldn't be compared that way. So a day counts as measured when a station within 10 km did, averaged
-over up to four within 5 km. The other days keep the estimate, faded, and are left out of the average and
+over up to four within 5 km. The other days are filled from satellites in Thailand ([D7](#d7)); those left keep the estimate, faded, and are left out of the average and
 the shares of days above 15 and 25. A city without a station has no shares: the model hardly ever reaches
 25 where stations do.
 
@@ -69,3 +69,30 @@ belongs to.
 
 Rejected: aqicn, which passes on the same stations as an index instead of µg/m³; private sensors, of which
 Hua Hin's showed 7.9 beside the official 17.8.
+
+### <a id="d7"></a>D7 — Satellites fill what no station measured in Thailand
+
+Pattaya has no station within 10 km, Hua Hin's had no public past before October 2026, and most of July 2026 is
+missing for all of them. GISTDA, Thailand's space agency, gives a daily value for every subdistrict since
+January 2024, without a key and without gaps. It is computed from satellites, so it was checked against the
+official stations over a year, day by day:
+
+| City      | Days | GISTDA follows the station (r) | The model of D2 (r) | GISTDA : station |
+| --------- | ---- | ------------------------------ | ------------------- | ---------------- |
+| Bangkok   | 337  | 0.93                           | 0.84                | 24.5 : 22.4      |
+| Elsewhere | 326  | 0.89                           | 0.69                | 24.7 : 19.5      |
+| Hua Hin   | 88   | 0.87                           | 0.45                | 21.1 : 17.8      |
+| Phuket    | 330  | 0.81                           | 0.53                | 14.2 : 11.7      |
+
+It follows the ups and downs but reads too high, so each city's values are scaled to its own station over the
+days both have. On days that were not used to find the scale, the error was 2 to 4 µg/m³. Without 30 such
+days the scale is 0.84, the mean of the four. Tested for Pattaya at the two stations next to it, Laem Chabang
+(22 km) and Bo Win (28 km): r 0.96 and 0.95, error 2.5 and 2.3 µg/m³. Around Rayong's refineries the usual scale
+is too low (error 5 to 7), so a city there without a station would look too good.
+
+These days count in the average and the shares. They are marked "~" and named in the tip, since they are not
+measured on the ground.
+
+Rejected: aqi.in, which shows a full year for Pattaya but shuts out programs; its months, read off the page,
+average 19 like ours. Google's Air Quality API keeps 30 days, needs a billing account and blends models too.
+AirGradient's private sensors: none within 40 km of Pattaya.

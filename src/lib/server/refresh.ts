@@ -8,6 +8,7 @@ import {
 	PRICE_API,
 	RENT_TOKEN,
 	RENT_URL,
+	SATELLITE_API,
 	THAI_AIR_API,
 	WEALTH_TOKEN,
 	WEALTH_URL
@@ -16,6 +17,7 @@ import { fetchAir } from './air.ts';
 import { db } from './app.ts';
 import { parseOffice, parseRent, parseWealth } from './apps.ts';
 import { fetchPrices } from './prices.ts';
+import { fetchSatellite } from './satellite.ts';
 import { fetchApp } from './sources.ts';
 import { fetchStations } from './stations.ts';
 
@@ -39,10 +41,13 @@ async function refreshApps() {
 	await Promise.all(tasks);
 }
 
-/** Stations first: a new city shows up with its estimates, and by then what was measured is there */
+/** Estimates last: a new city shows up with them, and by then all that is better is there */
 export async function refreshAir() {
 	const stations = { thai: THAI_AIR_API, german: GERMAN_AIR_API, archive: AIR_ARCHIVE };
-	await fetchStations(db(), stations, now());
+	await Promise.all([
+		fetchStations(db(), stations, now()),
+		fetchSatellite(db(), SATELLITE_API, now())
+	]);
 	await fetchAir(db(), AIR_API, now());
 }
 

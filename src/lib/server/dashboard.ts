@@ -48,7 +48,7 @@ export function dashboard(db: Db, now: number) {
 			wealth: staleSince('wealth'),
 			office: staleSince('office'),
 			rent: staleSince('rent'),
-			air: staleSince('stations') ?? staleSince('air'),
+			air: staleSince('stations') ?? staleSince('satellite') ?? staleSince('air'),
 			prices: staleSince('prices')
 		}
 	};
