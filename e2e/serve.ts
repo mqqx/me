@@ -98,6 +98,7 @@ const app = spawn('node', ['build'], {
 		RENT_URL: sources,
 		RENT_TOKEN: 'e2e-rent',
 		AIR_API: sources,
+		CITY_API: sources,
 		PRICE_API: sources
 	}
 });

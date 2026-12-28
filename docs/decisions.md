@@ -27,3 +27,19 @@ take over place by place, since readings are stored per place and hour.
 
 The list also holds things nobody owns, such as an index, which have no place among wealth's
 instruments. Yahoo's chart answer is read the same way as there.
+
+## 2026-12-28 · Cities in the page
+
+### <a id="d4"></a>D4 — The cities are kept in the database, under their GeoNames number
+
+They are added, moved and removed in the page. Open-Meteo's city search names each place by its GeoNames
+number, so the same city can't be added twice and its name is known in both languages. A new city's past
+year is fetched right away; removing one drops its readings, which come back when it is added again. The
+list is the only thing here that doesn't refill itself, and it is retyped in a minute, so there is still
+no backup.
+
+### <a id="d5"></a>D5 — The air's colours run without steps, along the US index
+
+Dark green to purple, with the shades fixed at the index's steps and blended between them, so two days
+of the same level can still be told apart. The average of the last 365 days stands beside the current
+value: it says whether a number is good or bad for that city.

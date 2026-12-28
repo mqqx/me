@@ -46,15 +46,17 @@ const rent = {
 	leftOver: 5240
 };
 
-/** A smoke season around March, stronger the further north */
-function air(place: number, from: string, to: string) {
-	const [base, peak, latest] = [
-		[14, 40, 38],
-		[16, 48, 47],
-		[9, 22, 14],
-		[10, 24, 17],
-		[7, 6, 8]
-	][place];
+/** By the city's latitude: usual value, height of the smoke season around March, and the latest */
+const CLIMATE: Record<string, [number, number, number]> = {
+	'13.7563': [14, 40, 38],
+	'16.4467': [16, 48, 47],
+	'12.5684': [9, 22, 14],
+	'12.9236': [10, 24, 17],
+	'49.4521': [7, 6, 8],
+	'18.79': [15, 70, 31]
+};
+function air(latitude: string, from: string, to: string) {
+	const [base, peak, latest] = CLIMATE[latitude];
 	const time: number[] = [];
 	const pm2_5: number[] = [];
 	for (let hour = Date.parse(from) / 1000; hour < Date.parse(to) / 1000 + DAY; hour += 3600) {
@@ -93,6 +95,16 @@ function chart(symbol: string) {
 	};
 }
 
+const TOWNS = [
+	{ id: 1153671, name: 'Chiang Mai', admin1: 'Chiang Mai', latitude: 18.79, longitude: 98.98 },
+	{ id: 1609350, name: 'Bangkok', admin1: 'Bangkok', latitude: 13.75, longitude: 100.5 }
+].map((town) => ({
+	...town,
+	country: 'Thailand',
+	feature_code: 'PPLA',
+	timezone: 'Asia/Bangkok'
+}));
+
 const APPS: Record<string, unknown> = { wealth, office, rent };
 
 createServer((request, response) => {
@@ -101,8 +113,17 @@ createServer((request, response) => {
 	const url = new URL(request.url ?? '/', 'http://localhost');
 	if (url.pathname === '/v1/air-quality') {
 		const { start_date, end_date, latitude } = Object.fromEntries(url.searchParams);
-		return send(latitude.split(',').map((_, place) => air(place, start_date, end_date)));
+		const places = latitude.split(',').map((one) => air(one, start_date, end_date));
+		return send(places.length === 1 ? places[0] : places);
 	}
+	if (url.pathname === '/v1/search') {
+		const name = url.searchParams.get('name')!.toLowerCase();
+		if (name === 'out of order') return send({}, 503);
+		const results = TOWNS.filter((town) => town.name.toLowerCase().startsWith(name));
+		return send(results.length ? { results } : {});
+	}
+	if (url.pathname === '/v1/get')
+		return send(TOWNS.find((town) => String(town.id) === url.searchParams.get('id')) ?? {});
 	if (url.pathname.startsWith('/v8/finance/chart/'))
 		return send(chart(decodeURIComponent(url.pathname.split('/').at(-1)!)));
 	if (url.pathname === '/api/dashboard') {

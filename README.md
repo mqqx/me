@@ -18,7 +18,8 @@ setup as [wealth](https://github.com/mqqx/wealth). Why something is built the wa
 | PM2.5           | Open-Meteo (modelled, [D2](docs/decisions.md#d2))            | hour        |
 | Prices          | Yahoo Finance                                                | 30 minutes  |
 
-Places are in `src/lib/places.ts`, prices in `src/lib/tickers.ts`; a new one fetches its past by itself.
+Cities are picked in the page ([D4](docs/decisions.md#d4)), prices in `src/lib/tickers.ts`; a new one fetches
+its past by itself.
 When a source doesn't answer, its card keeps the last figures and shows how old they are.
 
 ## Development

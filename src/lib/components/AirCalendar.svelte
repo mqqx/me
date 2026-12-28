@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { weeksUntil } from '#lib/calendar.ts';
 	import type { Formats } from '#lib/i18n.ts';
-	import { levelOf } from '#lib/levels.ts';
+	import { colourOf } from '#lib/levels.ts';
 	import Tip, { type TipContent } from './Tip.svelte';
 
 	type Props = {
@@ -15,6 +15,7 @@
 
 	const CELL = 13;
 	const TOP = 16;
+	const BOTTOM = TOP + 7 * CELL;
 	const byDay = $derived(new Map(days.map((d) => [d.day, d.value])));
 	const weeks = $derived(weeksUntil(today, 53));
 	/** A phone is too narrow for the year in one row, so it gets two halves */
@@ -29,6 +30,19 @@
 			const isNew = i === 0 ? Number(week[0].slice(8)) < 15 : part[i - 1][0].slice(0, 7) !== month;
 			return isNew && i < part.length - 2 ? [{ month, x: i * CELL }] : [];
 		});
+	}
+
+	/** The line between two months, with a step where one ends in the middle of a week */
+	function borders(part: string[][]) {
+		return part
+			.flatMap((week, column) => {
+				const row = week.findIndex((day) => day.endsWith('-01'));
+				if (row < 0 || (row === 0 && column === 0)) return [];
+				const x = column * CELL;
+				const y = TOP + row * CELL;
+				return row === 0 ? `M${x} ${TOP}V${BOTTOM}` : `M${x + CELL} ${TOP}V${y}H${x}V${BOTTOM}`;
+			})
+			.join('');
 	}
 
 	let tip = $state<TipContent | null>(null);
@@ -53,11 +67,7 @@
 		role="presentation"
 	>
 		{#each layout.parts as part, i (i)}
-			<svg
-				viewBox="0 0 {part.length * CELL - 2} {TOP + 7 * CELL - 2}"
-				role="img"
-				aria-label={label}
-			>
+			<svg viewBox="0 0 {part.length * CELL} {BOTTOM}" role="img" aria-label={label}>
 				{#each months(part) as { month, x } (month)}
 					<text {x} y="10">{f.monthShort(month)}</text>
 				{/each}
@@ -67,14 +77,14 @@
 						<rect
 							x={column * CELL}
 							y={TOP + row * CELL}
-							width="11"
-							height="11"
-							rx="2.5"
-							fill={value === undefined ? 'var(--none)' : `var(--pm${levelOf(value)})`}
+							width={CELL}
+							height={CELL}
+							fill={value === undefined ? 'var(--none)' : colourOf(value)}
 							data-day={day}
 						/>
 					{/each}
 				{/each}
+				<path d={borders(part)} />
 			</svg>
 		{/each}
 	</div>
@@ -97,6 +107,12 @@
 	rect:hover {
 		stroke: var(--text);
 		stroke-width: 1.5;
+	}
+	path {
+		fill: none;
+		stroke: var(--text);
+		stroke-opacity: 0.55;
+		pointer-events: none;
 	}
 	.narrow {
 		display: none;

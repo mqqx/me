@@ -52,6 +52,84 @@ test('shows the year of the place picked', async ({ page }) => {
 	await expect(page.getByText(/ · \d+ µg\/m³/)).toBeVisible();
 });
 
+test('shows how a city usually is beside how it is now', async ({ page }) => {
+	await page.goto('/');
+	const bangkok = page.getByRole('button', { name: /Bangkok/ });
+	await expect(bangkok.getByTitle('Average of the last 365 days')).toHaveText(/^Ø \d+$/);
+});
+
+test('shows the year of all cities at once and remembers it', async ({ page }) => {
+	await page.goto('/');
+	await page.getByRole('button', { name: 'Show all cities' }).click();
+	const years = page.getByRole('img', { name: /Daily PM2.5 in/ });
+	await expect(years).toHaveCount(5);
+	await page.reload();
+	await expect(years).toHaveCount(5);
+	await page.getByRole('button', { name: 'Show one city' }).click();
+	await expect(years).toHaveCount(1);
+});
+
+test('adds a city, moves it and removes it again', async ({ page }) => {
+	await page.goto('/');
+	const cities = page.getByRole('listitem').filter({ has: page.getByTitle(/^Remove/) });
+	await page.getByRole('button', { name: 'Edit cities' }).click();
+	const search = page.getByRole('textbox', { name: 'Add city' });
+
+	await search.fill('bangkok');
+	await expect(page.getByRole('button', { name: /already in the list/ })).toBeDisabled();
+	await search.fill('chiang');
+	await page.getByRole('button', { name: 'Chiang Mai, Thailand' }).click();
+	await expect(cities).toHaveCount(6);
+	await expect(cities.last()).toHaveText(/Chiang Mai/);
+	await expect(search).toHaveValue('');
+
+	const grip = page.getByRole('button', { name: 'Move Chiang Mai', exact: true });
+	const saved = page.waitForResponse((r) => r.request().method() === 'PUT' && r.ok());
+	const from = (await grip.boundingBox())!;
+	const to = (await cities.first().boundingBox())!;
+	await page.mouse.move(from.x + 10, from.y + 10);
+	await page.mouse.down();
+	await page.mouse.move(from.x + 10, to.y + 60, { steps: 5 });
+	await page.mouse.move(from.x + 10, to.y + 10, { steps: 5 });
+	await page.mouse.up();
+	await saved;
+	await expect(cities.first()).toHaveText(/Chiang Mai/);
+
+	await page.reload();
+	const first = page.getByRole('button', { name: /Moderate|Elevated|Good/ }).first();
+	await expect(first).toContainText('Chiang Mai');
+	await expect(first).toContainText('31');
+	await expect(page.getByRole('img', { name: 'Daily PM2.5 in Chiang Mai' })).toBeVisible();
+
+	await page.getByRole('button', { name: 'Edit cities' }).click();
+	await grip.press('ArrowDown');
+	await expect(cities.nth(1)).toHaveText(/Chiang Mai/);
+	await page.getByRole('button', { name: 'Remove Chiang Mai' }).click();
+	await expect(cities).toHaveCount(5);
+	await page.getByRole('button', { name: 'Done' }).click();
+	await expect(page.getByRole('button', { name: /Bangkok/ })).toBeVisible();
+	await expect(page.getByRole('button', { name: /Chiang Mai/ })).toHaveCount(0);
+});
+
+test('says at the field when no city is found or the search is down', async ({ page }) => {
+	await page.goto('/');
+	await page.getByRole('button', { name: 'Edit cities' }).click();
+	const search = page.getByRole('textbox', { name: 'Add city' });
+	await search.fill('xqzzt');
+	await expect(search).toHaveAccessibleDescription('No city found');
+	await search.fill('out of order');
+	await expect(search).toHaveAccessibleDescription(/does not answer/);
+	await search.fill('');
+	await expect(search).toHaveAccessibleDescription('');
+});
+
+test('refuses a change of the cities without a sign-in', async ({ guest }) => {
+	const answer = await guest.request.delete(`http://localhost:${PORT}/cities`, {
+		data: { id: 1609350 }
+	});
+	expect(answer.status()).toBe(403);
+});
+
 test('hides the amounts and remembers it', async ({ page }) => {
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Hide amounts' }).click();
@@ -74,7 +152,12 @@ test('switches the language and remembers it', async ({ page }) => {
 test('fits a phone without scrolling sideways', async ({ page }) => {
 	await page.setViewportSize({ width: 360, height: 780 });
 	await page.goto('/');
-	expect(
-		await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
-	).toBeLessThanOrEqual(0);
+	const overflow = () =>
+		page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+	expect(await overflow()).toBeLessThanOrEqual(0);
+	await page.getByRole('button', { name: 'Show all cities' }).click();
+	await expect(page.getByRole('img', { name: /Daily PM2.5 in/ })).toHaveCount(10);
+	expect(await overflow()).toBeLessThanOrEqual(0);
+	await page.getByRole('button', { name: 'Edit cities' }).click();
+	expect(await overflow()).toBeLessThanOrEqual(0);
 });

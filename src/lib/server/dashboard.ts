@@ -1,8 +1,8 @@
 import { today } from '#lib/days.ts';
-import { PLACES } from '#lib/places.ts';
 import { TICKERS } from '#lib/tickers.ts';
 import { airOf } from './air.ts';
 import type { Office, Rent, Wealth } from './apps.ts';
+import { cities } from './cities.ts';
 import type { Db } from './db.ts';
 import { priceOf } from './prices.ts';
 import { snapshot, type SourceName } from './sources.ts';
@@ -42,7 +42,7 @@ export function dashboard(db: Db, now: number) {
 		worth: wealth?.body.days ?? [],
 		office: office?.body ?? null,
 		rent: rent?.body ?? null,
-		air: PLACES.map((place) => ({ id: place.id, name: place.name, ...airOf(db, place.id, now) })),
+		air: cities(db).map(({ id, name }) => ({ id, name, ...airOf(db, id, now) })),
 		prices: TICKERS.map((ticker) => ({ ...ticker, price: priceOf(db, ticker.symbol, day) })),
 		stale: {
 			wealth: staleSince('wealth'),
@@ -55,3 +55,4 @@ export function dashboard(db: Db, now: number) {
 }
 
 export type Dashboard = ReturnType<typeof dashboard>;
+export type CityAir = Dashboard['air'][number];

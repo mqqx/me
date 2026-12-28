@@ -30,6 +30,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	);
 	event.locals.locale = locale;
 	event.locals.hidden = event.cookies.get('hidden') === '1';
+	event.locals.allCities = event.cookies.get('all-cities') === '1';
 
 	if (!dev) {
 		const token =

@@ -32,6 +32,37 @@ const MIGRATIONS = [
 		fetched_at INTEGER,
 		failing INTEGER NOT NULL DEFAULT 0 CHECK (failing IN (0, 1))
 	);
+	`,
+	`
+	-- The cities whose air is shown. id is GeoNames' (D4)
+	CREATE TABLE city (
+		id INTEGER PRIMARY KEY,
+		name_en TEXT NOT NULL,
+		name_de TEXT NOT NULL,
+		latitude REAL NOT NULL,
+		longitude REAL NOT NULL,
+		time_zone TEXT NOT NULL,
+		position INTEGER NOT NULL
+	);
+	INSERT INTO city VALUES
+		(1609350, 'Bangkok', 'Bangkok', 13.7563, 100.5018, 'Asia/Bangkok', 1),
+		(1609776, 'Khon Kaen', 'Khon Kaen', 16.4467, 102.833, 'Asia/Bangkok', 2),
+		(1153269, 'Hua Hin', 'Hua Hin', 12.5684, 99.9577, 'Asia/Bangkok', 3),
+		(1614295, 'Pattaya', 'Pattaya', 12.9236, 100.8825, 'Asia/Bangkok', 4),
+		(2861650, 'Nuremberg', 'Nürnberg', 49.4521, 11.0767, 'Europe/Berlin', 5);
+
+	-- PM2.5 in µg/m³ per hour (seconds since 1970). day is that hour's calendar day in the city
+	CREATE TABLE city_air (
+		city INTEGER NOT NULL REFERENCES city (id) ON DELETE CASCADE,
+		hour INTEGER NOT NULL,
+		day TEXT NOT NULL,
+		value REAL NOT NULL,
+		PRIMARY KEY (city, hour)
+	) WITHOUT ROWID;
+	INSERT INTO city_air
+		SELECT city.id, hour, day, value FROM air
+		JOIN city ON lower(replace(city.name_en, ' ', '-')) = air.place;
+	DROP TABLE air;
 	`
 ];
 

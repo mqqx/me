@@ -13,7 +13,7 @@
 {@render children()}
 
 <style>
-	/* wealth's colours. The PM2.5 steps are one hue, from close to the surface to far from it */
+	/* wealth's colours */
 	:global(:root) {
 		--bg: #f6f5f1;
 		--surface: #ffffff;
@@ -28,11 +28,6 @@
 		--warn: #7a5a00;
 		--series: #2a78d6;
 		--none: #eceae4;
-		--pm0: #fbe6d9;
-		--pm1: #f7bd9a;
-		--pm2: #ee7d42;
-		--pm3: #b34a15;
-		--pm4: #64260a;
 		color-scheme: light;
 	}
 	@media (prefers-color-scheme: dark) {
@@ -50,11 +45,6 @@
 			--warn: #f0d27a;
 			--series: #3987e5;
 			--none: #282925;
-			--pm0: #41291c;
-			--pm1: #75401f;
-			--pm2: #b85a24;
-			--pm3: #f08c52;
-			--pm4: #ffd9c0;
 			color-scheme: dark;
 		}
 	}

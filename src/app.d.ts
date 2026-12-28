@@ -11,6 +11,8 @@ declare global {
 			locale: Locale;
 			/** Whether amounts are hidden, remembered in a cookie */
 			hidden: boolean;
+			/** Whether the air of all cities is shown at once, remembered in a cookie */
+			allCities: boolean;
 		}
 	}
 }

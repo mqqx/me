@@ -1,14 +1,13 @@
 <script lang="ts">
 	import { invalidateAll } from '$app/navigation';
-	import AirCalendar from '#lib/components/AirCalendar.svelte';
+	import Air from '#lib/components/Air.svelte';
+	import CityEditor from '#lib/components/CityEditor.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Spark from '#lib/components/Spark.svelte';
 	import WorthChart from '#lib/components/WorthChart.svelte';
-	import { today } from '#lib/days.ts';
 	import { formats, messages } from '#lib/i18n.ts';
-	import { LEVELS, levelOf } from '#lib/levels.ts';
-	import type { PlaceId } from '#lib/places.ts';
 	import type { Todo } from '#lib/server/dashboard.ts';
+	import type { Snippet } from 'svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -34,8 +33,7 @@
 		)
 	);
 
-	let picked = $state<PlaceId>('bangkok');
-	const place = $derived(data.air.find((p) => p.id === picked)!);
+	let editingCities = $state(false);
 
 	function todo(item: Todo) {
 		switch (item.kind) {
@@ -64,6 +62,10 @@
 		remember('hidden', data.hidden ? '0' : '1');
 		invalidateAll();
 	}
+	function toggleAllCities() {
+		remember('all-cities', data.allCities ? '0' : '1');
+		invalidateAll();
+	}
 	function switchLanguage() {
 		remember('locale', data.locale === 'de' ? 'en' : 'de');
 		// Loaded anew, not only its data: the language also stands on <html>
@@ -77,7 +79,13 @@
 
 <svelte:document onvisibilitychange={refresh} />
 
-{#snippet head(title: string, href: string | null, staleSince: number | null, unit = '')}
+{#snippet head(
+	title: string,
+	href: string | null,
+	staleSince: number | null,
+	unit = '',
+	tools?: Snippet
+)}
 	<div class="head">
 		<h2>
 			{#if href}<a {href}>{title}<Icon name="go" size={16} /></a>{:else}{title}{/if}
@@ -88,7 +96,26 @@
 				<Icon name="clock" size={14} />{f.ago(data.now - staleSince)}
 			</span>
 		{/if}
+		{@render tools?.()}
 	</div>
+{/snippet}
+
+{#snippet airTools()}
+	{#if !editingCities}
+		{@const label = data.allCities ? t.oneCity : t.allCities}
+		<button class="tool" title={label} aria-label={label} onclick={toggleAllCities}>
+			<Icon name={data.allCities ? 'one' : 'all'} />
+		</button>
+	{/if}
+	{@const label = editingCities ? t.doneEditing : t.editCities}
+	<button
+		class="tool"
+		title={label}
+		aria-label={label}
+		onclick={() => (editingCities = !editingCities)}
+	>
+		<Icon name={editingCities ? 'check' : 'pen'} />
+	</button>
 {/snippet}
 
 {#snippet stat(label: string, value: string, sub: string)}
@@ -204,49 +231,12 @@
 	</section>
 
 	<section class="card full">
-		{@render head(t.air, null, data.stale.air, t.airUnit)}
-		<div class="air">
-			<div>
-				{#each data.air as { id, name, now, lastDay } (id)}
-					{@const level = now && levelOf(now.value)}
-					<button class="place" aria-pressed={id === picked} onclick={() => (picked = id)}>
-						<span>
-							<b>{name[data.locale]}</b>
-							<small class="level">
-								{#if level === null}
-									{t.noData}
-								{:else}
-									<i style:background="var(--pm{level})"></i>{t.levels[LEVELS[level].key]}
-								{/if}
-							</small>
-						</span>
-						<Spark values={lastDay} width={80} height={30} />
-						<span class="now">{now ? f.number(now.value) : '–'}</span>
-					</button>
-				{/each}
-			</div>
-			<div>
-				<p class="caption"><b>{place.name[data.locale]}</b> {t.airDaily}</p>
-				<AirCalendar
-					days={place.days}
-					today={place.days.at(-1)?.day ?? today()}
-					label={t.airChart(place.name[data.locale])}
-					noData={t.noData}
-					{f}
-				/>
-				<ul class="legend">
-					{#each LEVELS as { key, from, to }, i (key)}
-						<li>
-							<i style:background="var(--pm{i})"></i>{t.levels[key]}
-							{to === null ? `${from}+` : `${from}–${to}`}
-						</li>
-					{/each}
-				</ul>
-				<p class="source">
-					<a href="https://open-meteo.com/en/docs/air-quality-api">{t.airSource}</a>
-				</p>
-			</div>
-		</div>
+		{@render head(t.air, null, data.stale.air, t.airUnit, airTools)}
+		{#if editingCities}
+			<CityEditor cities={data.air} locale={data.locale} />
+		{:else}
+			<Air cities={data.air} all={data.allCities} locale={data.locale} {f} />
+		{/if}
 	</section>
 
 	<section class="card full">
@@ -331,7 +321,7 @@
 		color: var(--muted);
 		font-size: 0.85rem;
 	}
-	.tool + .tool {
+	header .tool + .tool {
 		margin-left: -1rem;
 	}
 	.tool:hover {
@@ -364,6 +354,15 @@
 		justify-content: space-between;
 		min-height: 22px;
 		margin-bottom: 0.6rem;
+	}
+	.head h2 {
+		flex: 1;
+	}
+	.head .stale {
+		margin-right: 0.4rem;
+	}
+	.head .tool {
+		margin: -7px 0;
 	}
 	.head h2,
 	.head a {
@@ -448,67 +447,6 @@
 		line-height: 1.3;
 		white-space: nowrap;
 	}
-	.air {
-		display: grid;
-		grid-template-columns: minmax(0, 21rem) minmax(0, 1fr);
-		gap: 1.5rem;
-	}
-	.place {
-		display: grid;
-		grid-template-columns: 1fr 80px 3.4rem;
-		align-items: center;
-		gap: 0.8rem;
-		width: 100%;
-		padding: 0.5rem 0.7rem;
-		border-radius: 8px;
-		text-align: left;
-	}
-	.place:hover,
-	.place[aria-pressed='true'] {
-		background: var(--accent-soft);
-	}
-	.now {
-		font-size: 1.4rem;
-		font-weight: 600;
-		text-align: right;
-	}
-	.level,
-	.legend li {
-		display: flex;
-		align-items: center;
-		gap: 0.4rem;
-	}
-	.level i,
-	.legend i {
-		flex: none;
-		width: 10px;
-		height: 10px;
-		border-radius: 3px;
-	}
-	.caption {
-		margin-bottom: 0.5rem;
-		color: var(--muted);
-		font-size: 0.85rem;
-	}
-	.caption b {
-		color: var(--text);
-	}
-	.legend {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.2rem 0.9rem;
-		margin-top: 0.6rem;
-		color: var(--muted);
-		font-size: 0.8rem;
-	}
-	.source {
-		margin-top: 0.6rem;
-		color: var(--muted);
-		font-size: 0.75rem;
-	}
-	.source a:hover {
-		text-decoration: underline;
-	}
 	table {
 		width: 100%;
 		border-collapse: collapse;
@@ -559,7 +497,7 @@
 			gap: 0.7rem;
 			font-size: 0.85rem;
 		}
-		.tool + .tool {
+		header .tool + .tool {
 			margin-left: -0.7rem;
 		}
 		main {
@@ -576,10 +514,6 @@
 		}
 		.stats strong {
 			font-size: 1.15rem;
-		}
-		.air {
-			grid-template-columns: minmax(0, 1fr);
-			gap: 1rem;
 		}
 		.line {
 			display: none;

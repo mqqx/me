@@ -39,6 +39,10 @@ export const variables = defineEnvVars({
 		description: 'Where Open-Meteo answers; the e2e run puts a stand-in here',
 		schema: (value) => value || 'https://air-quality-api.open-meteo.com'
 	},
+	CITY_API: {
+		description: 'Where Open-Meteo finds cities by name; the e2e run puts a stand-in here',
+		schema: (value) => value || 'https://geocoding-api.open-meteo.com'
+	},
 	PRICE_API: {
 		description: 'Where Yahoo Finance answers; the e2e run puts a stand-in here',
 		schema: (value) => value || 'https://query1.finance.yahoo.com'
