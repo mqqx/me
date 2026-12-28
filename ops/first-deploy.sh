@@ -2,11 +2,10 @@
 # First deployment, once: the private GitHub repo, me.env, the release, and the tokens shared with
 # wealth, office and rent. Those three must already run a release that has /api/dashboard.
 #
-#   ops/first-deploy.sh            # reads the AUD tag from a hidden prompt
-#   ops/first-deploy.sh --clipboard
+#   ops/first-deploy.sh
 #
-# The team domain is the same Cloudflare account as travel's, so it is taken from
-# ../travel/travel.env; only the new Access application's AUD tag is asked for.
+# me.hmmr.dev is one more hostname in the Access application wealth, office and future share, so the
+# team domain and AUD tag are taken from ../wealth/wealth.env.
 # Nothing secret is printed or lands in shell history. No backup: everything in the database is
 # fetched again by itself.
 set -euo pipefail
@@ -27,18 +26,12 @@ echo "== me.env"
 if [[ -f me.env ]] && grep -qE '^CF_ACCESS_AUD=[0-9a-f]{64}$' me.env; then
 	echo "me.env is already filled in, keeping it"
 else
-	team=$(grep -E '^CF_ACCESS_TEAM_DOMAIN=' ../travel/travel.env | tail -1 | cut -d= -f2-)
-	[[ $team =~ ^[a-z0-9-]+\.cloudflareaccess\.com$ ]] || {
-		echo "no usable CF_ACCESS_TEAM_DOMAIN in ../travel/travel.env" >&2
+	team=$(grep -E '^CF_ACCESS_TEAM_DOMAIN=' ../wealth/wealth.env | tail -1 | cut -d= -f2-)
+	aud=$(grep -E '^CF_ACCESS_AUD=' ../wealth/wealth.env | tail -1 | cut -d= -f2-)
+	[[ $team =~ ^[a-z0-9-]+\.cloudflareaccess\.com$ && $aud =~ ^[0-9a-f]{64}$ ]] || {
+		echo "no usable CF_ACCESS_* in ../wealth/wealth.env" >&2
 		exit 1
 	}
-	if [[ ${1:-} == --clipboard ]]; then
-		aud=$(pbpaste | tr -d '[:space:]')
-	else
-		read -rsp "AUD tag of the me.hmmr.dev Access application: " aud
-		echo
-	fi
-	[[ $aud =~ ^[0-9a-f]{64}$ ]] || { echo "that is not an AUD tag (64 hex characters)" >&2; exit 1; }
 	umask 077
 	cat > me.env <<-ENV
 		CF_ACCESS_TEAM_DOMAIN=$team
@@ -47,7 +40,6 @@ else
 		OFFICE_URL=http://office:3000
 		RENT_URL=http://rent:3000
 	ENV
-	unset aud
 	echo "me.env written"
 fi
 

@@ -37,5 +37,6 @@ ops/first-deploy.sh    # once
 ops/release.sh 0.2.0   # checks, image, tag, deploy to /opt/me
 ```
 
-Before the first deploy: a proxied DNS record `me.hmmr.dev` in Cloudflare, an Access application for it,
-and wealth, office and rent released with their `/api/dashboard`.
+Before the first deploy: a proxied DNS record `me.hmmr.dev` in Cloudflare, the hostname added to the
+Access application that wealth, office and future share, and wealth, office and rent released with
+their `/api/dashboard`.
