@@ -40,11 +40,15 @@ year is fetched right away; removing one drops its readings, which come back whe
 list is the only thing here that doesn't refill itself, and it is retyped in a minute, so there is still
 no backup.
 
-### <a id="d5"></a>D5 — The air's colours run without steps, along the US index
+### <a id="d5"></a>D5 — The air's colours run without steps, along the WHO's
 
-Dark green to purple, with the shades fixed at the index's steps and blended between them, so two days
-of the same level can still be told apart. The average of the last 365 days stands beside the current
-value: it says whether a number is good or bad for that city.
+Dark green to purple, blended between fixed shades, so two days of the same level can still be told apart.
+Yellow stands at 15 µg/m³, the WHO's guideline for a single day, orange, red and dark red at its interim
+targets 25, 37.5 and 75. So "> 15" counts the days from yellow on and "> 25" those from orange on. The average of the last
+365 days stands beside the current value: it says whether a number is good or bad for that city.
+
+Until 0.4.0 they followed the US index (yellow at 22, orange at 45), which let Bangkok's worst weeks look mild.
+Other air apps still use it and can show a milder colour for the same air.
 
 ### <a id="d6"></a>D6 — Measured where an official station is near, estimated only elsewhere
 

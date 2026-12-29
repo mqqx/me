@@ -2,7 +2,15 @@
 	import { invalidateAll } from '$app/navigation';
 	import { today } from '#lib/days.ts';
 	import { messages, type Formats, type Locale } from '#lib/i18n.ts';
-	import { colourOf, LEVELS, levelOf, LIMITS, SCALE, scalePosition } from '#lib/levels.ts';
+	import {
+		colourOf,
+		LEVELS,
+		levelOf,
+		LIMITS,
+		SCALE,
+		SCALE_STEPS,
+		scalePosition
+	} from '#lib/levels.ts';
 	import type { CityAir } from '#lib/server/dashboard.ts';
 	import AirCalendar from './AirCalendar.svelte';
 	import Spark from './Spark.svelte';
@@ -88,8 +96,8 @@
 {#snippet scale()}
 	<div class="scale" aria-hidden="true">
 		<div style:background={SCALE}></div>
-		{#each LEVELS as { from } (from)}
-			<span style:left="{scalePosition(from)}%">{from}</span>
+		{#each SCALE_STEPS as step (step)}
+			<span style:left="{scalePosition(step)}%">{step}</span>
 		{/each}
 	</div>
 	<p class="source">

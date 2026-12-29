@@ -1,12 +1,12 @@
 /**
- * The US EPA's PM2.5 steps (µg/m³, daily average, 2024), which most air quality apps use.
+ * PM2.5 in µg/m³ as a daily average: the WHO's guideline for a day (15) and its interim targets (25, 37.5, 75) (D5)
  */
 export const LEVELS = [
-	{ key: 'good', from: 0, to: 9 },
-	{ key: 'moderate', from: 10, to: 35 },
-	{ key: 'elevated', from: 36, to: 55 },
-	{ key: 'unhealthy', from: 56, to: 125 },
-	{ key: 'veryUnhealthy', from: 126, to: null }
+	{ key: 'good', to: 15 },
+	{ key: 'moderate', to: 25 },
+	{ key: 'elevated', to: 37 },
+	{ key: 'unhealthy', to: 75 },
+	{ key: 'veryUnhealthy', to: null }
 ] as const;
 
 export type LevelKey = (typeof LEVELS)[number]['key'];
@@ -17,18 +17,18 @@ export function levelOf(value: number): number {
 	return LEVELS.findIndex((level) => level.to === null || shown <= level.to);
 }
 
-/** The shade at each step of the same index (0, 50, 100, 150, 200, 300) and halfway between them */
+/** Yellow, orange, red and dark red at the WHO's steps, the others spread between them */
 const SHADES: [number, [number, number, number]][] = [
 	[0, [23, 96, 63]],
-	[4.5, [60, 154, 88]],
-	[9, [147, 195, 83]],
-	[22, [243, 225, 60]],
-	[35.5, [241, 191, 48]],
-	[45.5, [234, 149, 53]],
-	[55.5, [217, 96, 47]],
-	[90, [184, 37, 47]],
-	[125.5, [140, 26, 75]],
-	[225, [86, 26, 134]]
+	[5, [60, 154, 88]],
+	[10, [147, 195, 83]],
+	[15, [243, 225, 60]],
+	[20, [241, 191, 48]],
+	[25, [234, 149, 53]],
+	[31, [217, 96, 47]],
+	[37.5, [184, 37, 47]],
+	[75, [140, 26, 75]],
+	[125, [86, 26, 134]]
 ];
 
 /** Which two shades a value lies between, and how far from the first to the second */
@@ -51,6 +51,9 @@ export function scalePosition(value: number): number {
 	const { at, part } = between(value);
 	return ((at + part) / (SHADES.length - 1)) * 100;
 }
+
+/** The figures under that bar: where each level ends */
+export const SCALE_STEPS = [0, ...LEVELS.flatMap(({ to }) => to ?? [])];
 
 export const SCALE = `linear-gradient(90deg, ${SHADES.map(([from]) => colourOf(from)).join(', ')})`;
 
