@@ -6,8 +6,8 @@
 #
 # me.hmmr.dev is one more hostname in the Access application wealth, office and future share, so the
 # team domain and AUD tag are taken from ../wealth/wealth.env.
-# Nothing secret is printed or lands in shell history. No backup: everything in the database but
-# the list of cities is fetched again by itself (docs/decisions.md D4).
+# Nothing secret is printed or lands in shell history. The nightly backup's cron line is in
+# ../infra/README.md, "Backups".
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

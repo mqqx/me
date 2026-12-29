@@ -37,8 +37,8 @@ instruments. Yahoo's chart answer is read the same way as there.
 They are added, moved and removed in the page. Open-Meteo's city search names each place by its GeoNames
 number, so the same city can't be added twice and its name is known in both languages. A new city's past
 year is fetched right away; removing one drops its readings, which come back when it is added again. The
-list is the only thing here that doesn't refill itself, and it is retyped in a minute, so there is still
-no backup.
+list is the only thing here that doesn't refill itself. Backed up nightly since 2026-12-29, like the
+sibling apps.
 
 ### <a id="d5"></a>D5 — The air's colours run without steps, along the WHO's
 
