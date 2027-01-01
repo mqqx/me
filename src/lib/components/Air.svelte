@@ -237,7 +237,7 @@
 	}
 	dl {
 		display: grid;
-		grid-template-columns: repeat(3, 1fr);
+		grid-template-columns: repeat(4, 1fr);
 		margin: 0.45rem 0 0;
 		font-variant-numeric: tabular-nums;
 	}
@@ -254,7 +254,7 @@
 		margin-top: 0.25rem;
 	}
 	.one dl {
-		grid-template-columns: repeat(3, 5.5rem);
+		max-width: 22rem;
 		margin-top: 0.9rem;
 	}
 	.one dd {
@@ -332,7 +332,7 @@
 			gap: 0.5rem;
 		}
 		dl {
-			grid-template-columns: repeat(3, 5rem);
+			max-width: 20rem;
 		}
 		.fetching {
 			aspect-ratio: 338 / 224;

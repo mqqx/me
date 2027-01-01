@@ -181,7 +181,7 @@ export function airOf(db: Db, city: number, now: number): Air {
 		year: counted.length ? average(counted.map(({ value }) => value)) : model.year,
 		measuredDays,
 		satelliteDays: counted.length - measuredDays,
-		over: counted.length ? { 15: share(15), 25: share(25) } : null,
+		over: counted.length ? { 15: share(15), 25: share(25), 35: share(35) } : null,
 		days
 	};
 }

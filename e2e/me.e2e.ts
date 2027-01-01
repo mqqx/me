@@ -63,6 +63,7 @@ test('shows how a city usually is and how often a day is bad, from its stations'
 	await bangkok.click();
 	await expect(page.getByTitle(/^Share of days above 15/)).toHaveText(/> 15\s*\d+\s%/);
 	await expect(page.getByTitle(/^Share of days above 25/)).toHaveText(/> 25\s*\d+\s%/);
+	await expect(page.getByTitle(/^Share of days above 35/)).toHaveText(/> 35\s*\d+\s%/);
 	await expect(page.getByText(/days? measured/)).toHaveCount(0);
 
 	await page.getByRole('button', { name: /Hua Hin/ }).click();
@@ -75,7 +76,7 @@ test('fills the year of a city without a station from satellites', async ({ page
 	await expect(pattaya).toContainText('~17');
 	await pattaya.click();
 	await expect(page.getByText('By satellite, no nearby station found')).toBeVisible();
-	await expect(page.getByTitle(/^Share of days above/)).toHaveCount(2);
+	await expect(page.getByTitle(/^Share of days above/)).toHaveCount(3);
 	await expect(page.getByText(/^Estimated by CAMS/)).toHaveCount(0);
 });
 

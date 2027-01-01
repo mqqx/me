@@ -257,6 +257,17 @@ describe('fetchStations', () => {
 });
 
 describe('the shares of days', () => {
+	it('counts only daily averages strictly above 35', async () => {
+		const db = openDb(':memory:');
+		estimate(db, KHON_KAEN);
+		const { fetcher } = world({
+			thaiStations: [thaiStation('46t', 16.445329, 102.835251)],
+			thai: { '46t': [...hours('2026-12-23', 0, 23, 35), ...hours('2026-12-24', 0, 23, 36)] }
+		});
+		await fetchStations(db, apis, now, fetcher);
+		expect(airOf(db, KHON_KAEN, now).over).toEqual({ 15: 1, 25: 1, 35: 0.5 });
+	});
+
 	it('shouldCountOnlyWholeMeasuredDaysOfTheLastYear', async () => {
 		const db = openDb(':memory:');
 		estimate(db, KHON_KAEN);
