@@ -139,37 +139,48 @@ type GermanMeasures = {
 };
 
 function german(api: string, ask: Ask): Network {
-	const measures = async (from: string, to: string, more: Record<string, string>) => {
+	const measures = async (range: Record<string, string>) => {
 		const response = await ask(`${api}/api/air-data/v4/measures/json`, {
-			date_from: from,
-			date_to: to,
 			// PM2.5, as hourly averages
 			component: '9',
 			scope: '2',
-			...more
+			...range
 		});
 		return ((await response.json()) as GermanMeasures).data;
 	};
 	return {
 		timeZone: 'Europe/Berlin',
 		stations: async (now) => {
-			const yesterday = dayAt(now - DAY, 1);
-			const noon = { time_from: '12', time_to: '12' };
-			const measuring = await measures(yesterday, yesterday, noon);
+			// UBA can lag by a day or more. A single missing hour used to hide every German station.
+			const week = {
+				date_from: dayAt(now - 7 * DAY, 1),
+				date_to: dayAt(now - DAY, 1),
+				time_from: '1',
+				time_to: '24'
+			};
+			const measuring = await measures(week);
 			const response = await ask(`${api}/api/air-data/v4/stations/json`, {
 				use: 'measure',
-				date_from: yesterday,
-				date_to: yesterday,
-				...noon,
+				...week,
 				lang: 'en'
 			});
 			const { data } = (await response.json()) as GermanStations;
-			return Object.keys(measuring)
-				.filter((id) => data[id])
-				.map((id) => ({ id, longitude: Number(data[id][7]), latitude: Number(data[id][8]) }));
+			const ids = Object.keys(measuring).filter(
+				(id) =>
+					data[id] &&
+					Object.values(measuring[id]).some(([, , value]) => value !== null && value >= 0)
+			);
+			if (!ids.length) throw new Error('UBA returned no reporting PM2.5 stations');
+			return ids.map((id) => ({
+				id,
+				longitude: Number(data[id][7]),
+				latitude: Number(data[id][8])
+			}));
 		},
 		readings: async (station, from, now) => {
-			const data = await measures(dayAt(from, 1), dayAt(now, 1), {
+			const data = await measures({
+				date_from: dayAt(from, 1),
+				date_to: dayAt(now, 1),
 				station: station.id,
 				time_from: '1',
 				time_to: '24'

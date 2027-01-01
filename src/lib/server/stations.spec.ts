@@ -197,6 +197,37 @@ describe('fetchStations', () => {
 		expect(history).toEqual(['2026-12-17']);
 	});
 
+	it('retries an empty German response and backfills from stations reporting earlier in the week', async () => {
+		const db = openDb(':memory:');
+		estimate(db, NUREMBERG, 'Europe/Berlin');
+		const earlier = '2026-12-18 04:00:00';
+		const measured = { [earlier]: [9, 2, 7, '', '1'], '2026-12-25 12:00:00': [9, 2, 12, '', '1'] };
+		const source = world({ german: { 487: measured } });
+		let outage = true;
+		const fetcher: typeof fetch = async (input) => {
+			const url = new URL(String(input));
+			if (
+				!url.searchParams.has('station') &&
+				url.origin === apis.german &&
+				(outage ||
+					url.searchParams.get('date_from') !== '2026-12-18' ||
+					url.searchParams.get('date_to') !== '2026-12-24' ||
+					url.searchParams.get('time_from') !== '1' ||
+					url.searchParams.get('time_to') !== '24')
+			)
+				return Response.json({ data: {} });
+			return source.fetcher(input);
+		};
+		await fetchStations(db, apis, now, fetcher);
+		expect(airOf(db, NUREMBERG, now).now?.source).not.toBe('station');
+		outage = false;
+		await fetchStations(db, apis, now + 3600, fetcher);
+		expect(airOf(db, NUREMBERG, now + 3600).now?.source).toBe('station');
+		expect(
+			db.prepare('SELECT min(day) AS first FROM measured WHERE city = ?').get(NUREMBERG)
+		).toEqual({ first: '2026-12-18' });
+	});
+
 	it('shouldReadTheGermanHoursAsWinterTime_fromStationsWithPm25Only', async () => {
 		const db = openDb(':memory:');
 		estimate(db, NUREMBERG, 'Europe/Berlin');

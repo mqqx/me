@@ -67,7 +67,11 @@
 			{/if}
 		</dl>
 		{#if !c.measuredDays}
-			<small class="note">{c.satelliteDays ? t.airSatelliteOnly : t.airNoStation}</small>
+			<small class="note">
+				{c.satelliteDays ? t.airSatelliteOnly : t.airModelOnly}, {c.noStationFound
+					? t.airNoStation
+					: t.airUnavailable}
+			</small>
 		{:else if c.measuredDays < NEARLY_A_YEAR}
 			<small class="note">
 				{t.airMeasuredDays(c.measuredDays)}{#if c.satelliteDays}, {t.airSatelliteDays(

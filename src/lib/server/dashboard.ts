@@ -35,6 +35,8 @@ export function dashboard(db: Db, now: number) {
 		const last = snapshot(db, name);
 		return last?.failing ? last.fetchedAt : null;
 	};
+	const discoveryOk = snapshot(db, 'stations')?.failing === false;
+	const assigned = db.prepare('SELECT 1 FROM city_station WHERE city = ? LIMIT 1');
 	const day = today(new Date(now * 1000));
 	return {
 		now,
@@ -42,7 +44,13 @@ export function dashboard(db: Db, now: number) {
 		worth: wealth?.body.days ?? [],
 		office: office?.body ?? null,
 		rent: rent?.body ?? null,
-		air: cities(db).map(({ id, name }) => ({ id, name, ...airOf(db, id, now) })),
+		air: cities(db).map(({ id, name, timeZone }) => ({
+			id,
+			name,
+			noStationFound:
+				discoveryOk && ['Europe/Berlin', 'Asia/Bangkok'].includes(timeZone) && !assigned.get(id),
+			...airOf(db, id, now)
+		})),
 		prices: TICKERS.map((ticker) => ({ ...ticker, price: priceOf(db, ticker.symbol, day) })),
 		stale: {
 			wealth: staleSince('wealth'),

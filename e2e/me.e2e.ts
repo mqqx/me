@@ -74,7 +74,7 @@ test('fills the year of a city without a station from satellites', async ({ page
 	const pattaya = page.getByRole('button', { name: /Pattaya/ });
 	await expect(pattaya).toContainText('~17');
 	await pattaya.click();
-	await expect(page.getByText('By satellite, no station nearby')).toBeVisible();
+	await expect(page.getByText('By satellite, no nearby station found')).toBeVisible();
 	await expect(page.getByTitle(/^Share of days above/)).toHaveCount(2);
 	await expect(page.getByText(/^Estimated by CAMS/)).toHaveCount(0);
 });
